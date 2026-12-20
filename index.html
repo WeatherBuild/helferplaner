@@ -1,0 +1,1875 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vereins-Helferplaner</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    /* Ampel-Design-Tokens (weiche Pastellfarben) */
+    .status-full-confirmed {
+      background-color: #a7f3d0;
+      color: #065f46;
+      border-color: #6ee7b7;
+    }
+    .status-full-unconfirmed {
+      background-color: #ecfdf5;
+      color: #047857;
+      border-color: #a7f3d0;
+    }
+    .status-open {
+      background-color: #ffedd5;
+      color: #9a3412;
+      border-color: #fed7aa;
+    }
+
+    .bar-full-confirmed {
+      background-color: #a7f3d0;
+      color: #064e3b;
+      border-color: #6ee7b7;
+    }
+    .bar-full-unconfirmed {
+      background-color: #ecfdf5;
+      color: #065f46;
+      border-color: #a7f3d0;
+    }
+    .bar-open {
+      background-color: #fed7aa;
+      color: #7c2d12;
+      border-color: #fdba74;
+    }
+
+    /* Weichere Pastell-Buttons */
+    .bg-blue-600 {
+      background-color: #dbeafe !important;
+      color: #1e40af !important;
+      border: 1px solid #bfdbfe;
+    }
+    .bg-blue-600:hover,
+    .hover\:bg-blue-700:hover {
+      background-color: #bfdbfe !important;
+    }
+    .bg-amber-500 {
+      background-color: #fef3c7 !important;
+      color: #92400e !important;
+      border: 1px solid #fde68a;
+    }
+    .bg-amber-500:hover,
+    .hover\:bg-amber-600:hover {
+      background-color: #fde68a !important;
+    }
+    .bg-emerald-700 {
+      background-color: #a7f3d0 !important;
+      color: #065f46 !important;
+      border: 1px solid #6ee7b7;
+    }
+    .bg-emerald-700:hover,
+    .hover\:bg-emerald-800:hover {
+      background-color: #6ee7b7 !important;
+    }
+    .bg-amber-900 {
+      background-color: #fde68a !important;
+      color: #78350f !important;
+      border: 1px solid #fcd34d;
+    }
+    .bg-amber-900:hover,
+    .hover\:bg-amber-800:hover {
+      background-color: #fcd34d !important;
+    }
+    .bg-orange-400 {
+      background-color: #fed7aa !important;
+    }
+
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      header,
+      footer,
+      #toast,
+      #edit-event-modal,
+      #edit-shift-modal,
+      #confirm-link-modal,
+      #impressum-modal,
+      #privacy-modal,
+      #demo-bar,
+      nav[role="tablist"],
+      .no-print {
+        display: none !important;
+      }
+      main {
+        max-width: 100% !important;
+        padding: 0 !important;
+      }
+      body.print-shifts #tab-gantt,
+      body.print-shifts #tab-helpers,
+      body.print-shifts #events-sidebar {
+        display: none !important;
+      }
+      body.print-shifts #event-detail-col {
+        grid-column: span 12 / span 12 !important;
+        width: 100% !important;
+      }
+      body.print-shifts details[data-shift-details] > div {
+        display: block !important;
+      }
+      body.print-gantt #tab-events,
+      body.print-gantt #tab-helpers {
+        display: none !important;
+      }
+      body.print-gantt #tab-gantt {
+        display: block !important;
+      }
+      .gantt-scroll {
+        overflow: visible !important;
+      }
+      .gantt-inner {
+        min-width: 0 !important;
+        width: 100% !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- Kopfzeile -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-blue-600 text-white font-bold text-sm flex items-center justify-center shadow-sm">
+          VH
+        </div>
+        <div>
+          <h1 class="text-lg font-bold tracking-tight text-slate-900">Vereins-Helferplaner</h1>
+          <p class="text-xs text-slate-500">Planer-Workspace · Schichten, Gantt-Plan &amp; .ics-Export</p>
+        </div>
+      </div>
+
+      <div id="header-actions" class="hidden flex items-center gap-2 flex-wrap">
+        <button id="btn-print-shifts" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition cursor-pointer">
+          Schichten drucken
+        </button>
+        <button id="btn-print-gantt" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition cursor-pointer">
+          Gantt drucken
+        </button>
+        <span id="mode-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">
+          Supabase
+        </span>
+        <span id="header-user-email" class="text-sm text-slate-600 font-medium hidden sm:inline"></span>
+        <button id="btn-logout" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition cursor-pointer">
+          Abmelden
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast-Benachrichtigung -->
+  <div id="toast" role="status" aria-live="polite" class="hidden fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-xl bg-slate-900 text-white text-sm font-medium shadow-lg"></div>
+
+  <!-- Hauptbereich -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex-1">
+
+    <!-- Login / Registrierung -->
+    <section id="auth-view" class="max-w-md mx-auto">
+      <div class="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm space-y-5">
+        <div>
+          <h2 class="text-xl font-bold text-slate-900">Planer-Anmeldung</h2>
+          <p class="text-sm text-slate-500 mt-1">
+            Jeder Account verwaltet ausschließlich seine eigenen Veranstaltungen, Schichten und Helfer.
+          </p>
+        </div>
+
+        <form id="auth-form" class="space-y-4">
+          <div>
+            <label for="auth-email" class="block text-xs font-semibold text-slate-700 mb-1">E-Mail-Adresse</label>
+            <input id="auth-email" type="email" required autocomplete="email" placeholder="planer@verein.de" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label for="auth-password" class="block text-xs font-semibold text-slate-700 mb-1">Passwort</label>
+            <input id="auth-password" type="password" required minlength="6" autocomplete="current-password" placeholder="Mindestens 6 Zeichen" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div class="flex flex-wrap gap-2.5">
+            <button type="submit" id="btn-login" class="flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white transition cursor-pointer">
+              Anmelden
+            </button>
+            <button type="button" id="btn-signup" class="flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition cursor-pointer">
+              Account anlegen
+            </button>
+          </div>
+        </form>
+
+        <p id="auth-message" class="text-sm text-slate-700 min-h-[1.25rem]"></p>
+
+        <div class="pt-3 border-t border-slate-200 space-y-2">
+          <button type="button" id="btn-start-demo" class="w-full px-4 py-2.5 rounded-xl text-sm font-semibold bg-amber-500 hover:bg-amber-600 text-white transition cursor-pointer">
+            Demo-Modus starten
+          </button>
+          <p class="text-xs text-center text-slate-500">
+            Testet alle Funktionen sofort lokal inkl. Schicht über Mitternacht (22:00–02:00 Uhr, Ort: Theke).
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Haupt-App -->
+    <section id="app-view" class="hidden space-y-5">
+
+      <!-- Demo-Hinweis -->
+      <div id="demo-bar" class="hidden bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-sm text-amber-900">
+        <span><strong>Demo-Modus aktiv:</strong> Änderungen werden nur lokal im Browser gespeichert.</span>
+        <button id="btn-reset-demo" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-900 hover:bg-amber-800 text-white cursor-pointer">
+          Beispieldaten zurücksetzen
+        </button>
+      </div>
+
+      <!-- Tabs -->
+      <nav class="flex gap-2 flex-wrap" role="tablist">
+        <button id="tab-btn-events" type="button" role="tab" aria-selected="true" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 text-white shadow-sm transition cursor-pointer">
+          Veranstaltungen &amp; Schichten
+        </button>
+        <button id="tab-btn-gantt" type="button" role="tab" aria-selected="false" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition cursor-pointer">
+          Gantt-Diagramm
+        </button>
+        <button id="tab-btn-helpers" type="button" role="tab" aria-selected="false" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition cursor-pointer">
+          Helfer-Stammliste
+        </button>
+      </nav>
+
+      <!-- Tab 1: Veranstaltungen & Schichten -->
+      <div id="tab-events" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div id="events-sidebar" class="lg:col-span-5 space-y-5">
+          <section class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+            <h2 class="text-base font-bold text-slate-900">Neue Veranstaltung</h2>
+            <form id="event-form" class="space-y-3">
+              <div>
+                <label for="event-title" class="block text-xs font-semibold text-slate-700 mb-1">Titel</label>
+                <input id="event-title" type="text" required placeholder="z. B. Sommerfest 2027" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="event-date" class="block text-xs font-semibold text-slate-700 mb-1">Datum</label>
+                  <input id="event-date" type="date" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                </div>
+                <div>
+                  <label for="event-location" class="block text-xs font-semibold text-slate-700 mb-1">Ort</label>
+                  <input id="event-location" type="text" placeholder="Vereinsheim" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                </div>
+              </div>
+              <div>
+                <label for="event-notes" class="block text-xs font-semibold text-slate-700 mb-1">Notizen</label>
+                <textarea id="event-notes" rows="2" placeholder="Treffpunkt oder Hinweise (für .ics &amp; E-Mail)" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+              </div>
+              <div>
+                <label for="event-template" class="block text-xs font-semibold text-slate-700 mb-1">Vorlage (optional: übernimmt alle Schichten &amp; Helfer als „Offen“)</label>
+                <select id="event-template" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                  <option value="">Keine Vorlage (leer starten)</option>
+                </select>
+              </div>
+              <button type="submit" class="w-full px-4 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white transition cursor-pointer">
+                Veranstaltung speichern
+              </button>
+            </form>
+          </section>
+
+          <section class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
+            <h2 class="text-base font-bold text-slate-900">Meine Veranstaltungen</h2>
+            <ul id="events-list" class="space-y-2"></ul>
+          </section>
+        </div>
+
+        <div id="event-detail-col" class="lg:col-span-7 space-y-5">
+          <section id="event-detail" class="hidden bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-5">
+            <div class="flex items-start justify-between gap-4 flex-wrap">
+              <div>
+                <h2 id="detail-title" class="text-xl font-bold text-slate-900"></h2>
+                <p id="detail-meta" class="text-sm text-slate-500 mt-0.5"></p>
+                <p id="detail-notes" class="text-sm text-slate-600 mt-2 whitespace-pre-line"></p>
+              </div>
+              <div class="flex items-center gap-2 no-print">
+                <button id="btn-edit-event" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition cursor-pointer">
+                  Bearbeiten
+                </button>
+                <button id="btn-delete-event" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 transition cursor-pointer">
+                  Löschen
+                </button>
+              </div>
+            </div>
+
+            <hr class="border-slate-200 no-print" />
+
+            <!-- Neue Schicht -->
+            <div class="space-y-3 no-print">
+              <h3 class="text-base font-bold text-slate-900">Schicht hinzufügen</h3>
+              <form id="shift-form" class="space-y-3">
+                <div>
+                  <label for="shift-template" class="block text-xs font-semibold text-slate-700 mb-1">Vorlage (optional: übernimmt Details &amp; Helfer als „Offen“)</label>
+                  <select id="shift-template" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <option value="">Keine Vorlage</option>
+                  </select>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label for="shift-name" class="block text-xs font-semibold text-slate-700 mb-1">Schichtname</label>
+                    <input id="shift-name" type="text" required placeholder="z. B. Nachtschicht" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
+                  <div>
+                    <label for="shift-location" class="block text-xs font-semibold text-slate-700 mb-1">Ort / Station</label>
+                    <input id="shift-location" type="text" placeholder="z. B. Theke" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
+                  <div>
+                    <label for="shift-needed" class="block text-xs font-semibold text-slate-700 mb-1">Benötigte Helfer</label>
+                    <input id="shift-needed" type="number" min="1" value="2" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label for="shift-start" class="block text-xs font-semibold text-slate-700 mb-1">Beginn</label>
+                    <input id="shift-start" type="datetime-local" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
+                  <div>
+                    <label for="shift-end" class="block text-xs font-semibold text-slate-700 mb-1">Ende</label>
+                    <input id="shift-end" type="datetime-local" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
+                </div>
+                <button type="submit" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white transition cursor-pointer">
+                  Schicht anlegen
+                </button>
+              </form>
+            </div>
+
+            <hr class="border-slate-200" />
+
+            <!-- Schichten-Liste -->
+            <div class="space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-base font-bold text-slate-900">Schichten &amp; Helfer-Zuweisung</h3>
+                <span class="text-xs text-slate-500 no-print">Klicken zum Auf-/Zuklappen</span>
+              </div>
+              <div id="shifts-container" class="space-y-3"></div>
+            </div>
+          </section>
+
+          <section id="event-placeholder" class="bg-white border border-slate-200 rounded-2xl p-8 text-center text-sm text-slate-500 shadow-sm">
+            Wählen Sie links eine Veranstaltung aus oder legen Sie eine neue an.
+          </section>
+        </div>
+      </div>
+
+      <!-- Tab 2: Gantt-Diagramm -->
+      <div id="tab-gantt" class="hidden space-y-5">
+        <section class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900">Gantt-Diagramm über Tage &amp; Schichten</h2>
+              <p class="text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-3">
+                <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-200 border border-emerald-400 inline-block"></span> Voll &amp; alle bestätigt</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-50 border border-emerald-200 inline-block"></span> Voll, Bestätigung offen</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-orange-200 border border-orange-300 inline-block"></span> Noch nicht voll besetzt</span>
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 no-print">
+              <div class="inline-flex rounded-xl border border-slate-300 bg-slate-100 p-0.5" role="group" aria-label="Gantt-Ansichtsmodus">
+                <button id="gantt-mode-shifts" type="button" data-gantt-mode="shifts" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm transition cursor-pointer">
+                  Alle Schichten
+                </button>
+                <button id="gantt-mode-days" type="button" data-gantt-mode="days" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer">
+                  Nur Tage
+                </button>
+              </div>
+              <select id="gantt-filter" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="all">Alle Veranstaltungen</option>
+              </select>
+            </div>
+          </div>
+          <div id="gantt-container" class="space-y-4"></div>
+        </section>
+      </div>
+
+      <!-- Tab 3: Helfer-Stammliste -->
+      <div id="tab-helpers" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <section class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+          <h2 class="text-base font-bold text-slate-900">Helfer anlegen</h2>
+          <form id="helper-form" class="space-y-3">
+            <div>
+              <label for="helper-name" class="block text-xs font-semibold text-slate-700 mb-1">Name</label>
+              <input id="helper-name" type="text" required placeholder="Max Mustermann" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label for="helper-email" class="block text-xs font-semibold text-slate-700 mb-1">E-Mail</label>
+              <input id="helper-email" type="email" required placeholder="max@beispiel.de" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label for="helper-phone" class="block text-xs font-semibold text-slate-700 mb-1">Telefon (optional)</label>
+              <input id="helper-phone" type="tel" placeholder="0170 1234567" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <button type="submit" class="w-full px-4 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white transition cursor-pointer">
+              Helfer speichern
+            </button>
+          </form>
+        </section>
+
+        <section class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
+          <h2 class="text-base font-bold text-slate-900">Meine Helfer-Stammliste</h2>
+          <ul id="helpers-list" class="space-y-2"></ul>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <!-- Fußzeile mit Impressum & Datenschutz (immer sichtbar) -->
+  <footer class="bg-white border-t border-slate-200 mt-auto no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+      <span>&copy; 2026 Vereins-Helferplaner</span>
+      <div class="flex items-center gap-4">
+        <button id="btn-open-privacy" type="button" class="font-semibold text-slate-600 hover:text-slate-900 underline underline-offset-2 transition cursor-pointer">
+          Datenschutz (DSGVO)
+        </button>
+        <button id="btn-open-impressum" type="button" class="font-semibold text-slate-600 hover:text-slate-900 underline underline-offset-2 transition cursor-pointer">
+          Impressum
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Modal: Veranstaltung bearbeiten (beim Start garantiert ausgeblendet) -->
+  <div id="edit-event-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4" style="display: none;">
+    <div class="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-lg font-bold text-slate-900">Veranstaltung bearbeiten</h3>
+        <button id="btn-close-event-modal" type="button" class="px-2.5 py-1 rounded-lg text-sm font-semibold text-slate-500 hover:bg-slate-100 cursor-pointer">✕</button>
+      </div>
+      <form id="edit-event-form" class="space-y-3">
+        <div>
+          <label for="edit-event-title" class="block text-xs font-semibold text-slate-700 mb-1">Titel</label>
+          <input id="edit-event-title" type="text" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="edit-event-date" class="block text-xs font-semibold text-slate-700 mb-1">Datum</label>
+            <input id="edit-event-date" type="date" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label for="edit-event-location" class="block text-xs font-semibold text-slate-700 mb-1">Ort</label>
+            <input id="edit-event-location" type="text" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+        </div>
+        <div>
+          <label for="edit-event-notes" class="block text-xs font-semibold text-slate-700 mb-1">Notizen</label>
+          <textarea id="edit-event-notes" rows="3" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="btn-cancel-event-modal" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-100 cursor-pointer">Abbrechen</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white cursor-pointer">Speichern</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Schicht bearbeiten (beim Start garantiert ausgeblendet) -->
+  <div id="edit-shift-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4" style="display: none;">
+    <div class="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-lg font-bold text-slate-900">Schicht bearbeiten</h3>
+        <button id="btn-close-shift-modal" type="button" class="px-2.5 py-1 rounded-lg text-sm font-semibold text-slate-500 hover:bg-slate-100 cursor-pointer">✕</button>
+      </div>
+      <form id="edit-shift-form" class="space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="edit-shift-name" class="block text-xs font-semibold text-slate-700 mb-1">Schichtname</label>
+            <input id="edit-shift-name" type="text" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label for="edit-shift-location" class="block text-xs font-semibold text-slate-700 mb-1">Ort / Station</label>
+            <input id="edit-shift-location" type="text" placeholder="z. B. Theke" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label for="edit-shift-needed" class="block text-xs font-semibold text-slate-700 mb-1">Benötigte Helfer</label>
+            <input id="edit-shift-needed" type="number" min="1" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="edit-shift-start" class="block text-xs font-semibold text-slate-700 mb-1">Beginn</label>
+            <input id="edit-shift-start" type="datetime-local" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label for="edit-shift-end" class="block text-xs font-semibold text-slate-700 mb-1">Ende</label>
+            <input id="edit-shift-end" type="datetime-local" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="btn-cancel-shift-modal" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-100 cursor-pointer">Abbrechen</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white cursor-pointer">Speichern</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Bestätigungs-Link & Antwort prüfen (beim Start garantiert ausgeblendet) -->
+  <div id="confirm-link-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4" style="display: none;">
+    <div class="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-lg font-bold text-slate-900">Bestätigungs-Link &amp; Rückmeldung</h3>
+        <button id="btn-close-confirm-modal" type="button" class="px-2.5 py-1 rounded-lg text-sm font-semibold text-slate-500 hover:bg-slate-100 cursor-pointer">✕</button>
+      </div>
+      <p id="confirm-modal-meta" class="text-xs text-slate-500"></p>
+      <div>
+        <label for="confirm-link-input" class="block text-xs font-semibold text-slate-700 mb-1">Bestätigungs-Link (im E-Mail-Text enthalten)</label>
+        <div class="flex gap-2">
+          <input id="confirm-link-input" type="text" readonly class="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-mono" />
+          <button id="btn-copy-confirm-link" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-100 cursor-pointer">Kopieren</button>
+        </div>
+      </div>
+      <div class="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1">
+        <p class="font-semibold text-slate-800">Warum kein direkter Schreibzugriff aus der E-Mail ohne Backend?</p>
+        <p>E-Mail-Clients führen kein JavaScript aus. Im <strong>Demo-Modus</strong> können Sie die Helfer-Rückmeldung unten direkt testen. Im <strong>Supabase-Live-Modus</strong> bräuchte ein öffentlicher Klick-Link zusätzlich eine Supabase Edge Function oder ein abgesichertes Token-RPC, damit unauthentifizierte Helfer keine Tabellen direkt ändern können.</p>
+      </div>
+      <div class="flex flex-wrap justify-end gap-2 pt-2">
+        <button id="btn-cancel-confirm-modal" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-100 cursor-pointer">Schließen</button>
+        <button id="btn-simulate-confirm" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-700 hover:bg-emerald-800 text-white cursor-pointer">Helfer-Bestätigung simulieren</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Impressum (beim Start garantiert ausgeblendet) -->
+  <div id="impressum-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4" style="display: none;">
+    <div class="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-lg font-bold text-slate-900">Impressum</h3>
+        <button id="btn-close-impressum-modal" type="button" class="px-2.5 py-1 rounded-lg text-sm font-semibold text-slate-500 hover:bg-slate-100 cursor-pointer">✕</button>
+      </div>
+      <div class="text-sm text-slate-700 space-y-3 leading-relaxed">
+        <div>
+          <p class="font-semibold text-slate-900">Angaben gemäß § 5 DDG</p>
+          <p>
+            Patrick Jeretzky<br />
+            Am Bürgelgrund 4<br />
+            35321 Laubach
+          </p>
+        </div>
+        <div>
+          <p class="font-semibold text-slate-900">Kontakt</p>
+          <p>            
+            E-Mail: <a href="mailto:weatherbuildadmin@gmail.com" class="text-blue-700 hover:underline">weatherbuildadmin@gmail.com</a>
+          </p>
+        </div>
+        <div>
+          <p class="font-semibold text-slate-900">Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV</p>
+          <p>
+            Patrick Jeretzky<br />
+            Am Bürgelgrund 4, 35321 Laubach
+          </p>
+        </div>
+        <p class="text-xs text-slate-500 pt-2 border-t border-slate-200">
+          
+        </p>
+      </div>
+      <div class="flex justify-end pt-1">
+        <button id="btn-cancel-impressum-modal" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white cursor-pointer">Schließen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Datenschutz / DSGVO (beim Start garantiert ausgeblendet) -->
+  <div id="privacy-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4" style="display: none;">
+    <div class="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-lg font-bold text-slate-900">Datenschutzerklärung (DSGVO)</h3>
+        <button id="btn-close-privacy-modal" type="button" class="px-2.5 py-1 rounded-lg text-sm font-semibold text-slate-500 hover:bg-slate-100 cursor-pointer">✕</button>
+      </div>
+      <div class="text-sm text-slate-700 space-y-3 leading-relaxed">
+        <div>
+          <p class="font-semibold text-slate-900">1. Verantwortlicher</p>
+          <p>
+            Patrick Jeretzky, Am Bürgelgrund 4, 35321 Laubach<br />
+            E-Mail: <a href="mailto:weatherbuildadmin@gmail.com" class="text-blue-700 hover:underline">weatherbuildadmin@gmail.com</a>
+          </p>
+        </div>
+        <div>
+          <p class="font-semibold text-slate-900">2. Zweck &amp; Rechtsgrundlage der Verarbeitung</p>
+          <p>
+            Diese Anwendung dient ausschließlich der Organisation von Veranstaltungen, Schichten und Helfereinsätzen.
+            Verarbeitet werden Anmeldedaten der Planer (E-Mail-Adresse, Passwort-Hash über Supabase Auth) sowie Daten der Helfer-Stammliste
+            (Name, E-Mail-Adresse, optional Telefonnummer) und deren Schichtzuweisungen inklusive Bestätigungsstatus.
+            Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Erfüllung vereinsinterner Aufgaben/Vereinbarungen) bzw. Art. 6 Abs. 1 lit. f DSGVO
+            (berechtigtes Interesse an einer effizienten Veranstaltungsplanung).
+          </p>
+        </div>
+        <div>
+          <p class="font-semibold text-slate-900">3. Speicherung &amp; Hosting (Supabase / Demo-Modus)</p>
+          <p>
+            Im <strong>Live-Modus</strong> werden die Daten bei <strong>Supabase</strong> (Datenbank- und Authentifizierungsdienst) gespeichert.
+            Durch Mandantentrennung (Row Level Security / <code>owner_id</code>) hat jeder Planer-Account ausschließlich Zugriff auf seine eigenen Einträge.
+            Im <strong>Demo-Modus</strong> erfolgt keine Übertragung an einen Server; Daten werden ausschließlich lokal im Browser (<code>localStorage</code>) abgelegt.
+          </p>
+        </div>
+        <div>
+          <p class="font-semibold text-slate-900">4. E-Mail-Versand &amp; Kalenderexport (.ics)</p>
+          <p>
+            Der Versand von Schichtinformationen erfolgt über Ihr lokales E-Mail-Programm (<code>mailto:</code>).
+            Bei Sammel-Mails werden die Adressen im <strong>BCC-Feld</strong> übergeben, sodass andere Helfer die Adressen nicht einsehen können.
+            Die <code>.ics</code>-Kalenderdatei wird vollständig lokal in Ihrem Browser erzeugt.
+          </p>
+        </div>
+        <div>
+          <p class="font-semibold text-slate-900">5. Ihre Rechte (Betroffenenrechte)</p>
+          <p>
+            Sie haben nach der DSGVO das Recht auf Auskunft (Art. 15), Berichtigung (Art. 16), Löschung (Art. 17),
+            Einschränkung der Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20) sowie Widerspruch (Art. 21).
+            Zudem besteht ein Beschwerderecht bei der zuständigen Datenschutzaufsichtsbehörde.
+          </p>
+        </div>
+        <p class="text-xs text-slate-500 pt-2 border-t border-slate-200">
+          
+        </p>
+      </div>
+      <div class="flex justify-end pt-1">
+        <button id="btn-cancel-privacy-modal" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white cursor-pointer">Schließen</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://bhremrffcfwycicsmrcd.supabase.co';
+    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_B4vcQpBYrveMTttfQDpHqg_bYICAKxh';
+    const DEMO_STORAGE_KEY = 'vereins_helferplaner_demo_v2';
+
+    const state = {
+      mode: 'supabase', // 'supabase' | 'demo'
+      supabase: null,
+      user: null,
+      activeTab: 'events',
+      ganttMode: 'shifts', // 'shifts' | 'days'
+      ganttFilter: 'all',
+      selectedEventId: null,
+      openShiftIds: new Set(),
+      events: [],
+      shifts: [],
+      helpers: [],
+      assignments: [],
+      editingEventId: null,
+      editingShiftId: null
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function uid(prefix = 'id') {
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = $('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 3500);
+    }
+
+    function toLocalInputValue(isoStr) {
+      if (!isoStr) return '';
+      const d = new Date(isoStr);
+      if (isNaN(d.getTime())) return '';
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function formatDateDE(dateStr) {
+      if (!dateStr) return '';
+      const d = new Date(dateStr.length === 10 ? `${dateStr}T00:00:00` : dateStr);
+      if (isNaN(d.getTime())) return dateStr;
+      return d.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' });
+    }
+
+    function formatTimeDE(isoStr) {
+      const d = new Date(isoStr);
+      if (isNaN(d.getTime())) return '';
+      return d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function formatDateTimeDE(isoStr) {
+      const d = new Date(isoStr);
+      if (isNaN(d.getTime())) return '';
+      return `${formatDateDE(isoStr)}, ${formatTimeDE(isoStr)} Uhr`;
+    }
+
+    function formatICSDate(isoStr) {
+      const d = new Date(isoStr);
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`;
+    }
+
+    function openModal(el) {
+      if (!el) return;
+      el.classList.remove('hidden');
+      el.style.display = 'flex';
+    }
+
+    function closeModal(el) {
+      if (!el) return;
+      el.classList.add('hidden');
+      el.style.display = 'none';
+    }
+
+    function getDefaultDemoData() {
+      const ev1 = 'demo_ev_1';
+      const ev2 = 'demo_ev_2';
+      return {
+        events: [
+          {
+            id: ev1,
+            title: 'Sommerfest 2027',
+            event_date: '2027-07-10',
+            location: 'Vereinsheim',
+            notes: 'Bitte 15 Minuten vor Schichtbeginn an der Station melden.'
+          },
+          {
+            id: ev2,
+            title: 'Kappenabend 2027',
+            event_date: '2027-02-06',
+            location: 'Dorfgemeinschaftshaus',
+            notes: 'Aufbau ab 16:00 Uhr, Einlass ab 19:00 Uhr.'
+          }
+        ],
+        shifts: [
+          {
+            id: 'demo_sh_1',
+            event_id: ev1,
+            name: 'Getränkeausschank Abend',
+            location: 'Theke',
+            start_time: '2027-07-10T18:00:00',
+            end_time: '2027-07-10T22:00:00',
+            needed_helpers: 2
+          },
+          {
+            id: 'demo_sh_2',
+            event_id: ev1,
+            name: 'Nachtschicht',
+            location: 'Theke',
+            start_time: '2027-07-10T22:00:00',
+            end_time: '2027-07-11T02:00:00',
+            needed_helpers: 2
+          },
+          {
+            id: 'demo_sh_3',
+            event_id: ev1,
+            name: 'Grillstand',
+            location: 'Hof',
+            start_time: '2027-07-10T17:00:00',
+            end_time: '2027-07-10T21:00:00',
+            needed_helpers: 2
+          },
+          {
+            id: 'demo_sh_4',
+            event_id: ev2,
+            name: 'Thekendienst',
+            location: 'Theke',
+            start_time: '2027-02-06T19:00:00',
+            end_time: '2027-02-06T23:30:00',
+            needed_helpers: 2
+          }
+        ],
+        helpers: [
+          { id: 'demo_h_1', name: 'Anna Beispiel', email: 'anna@beispiel.de', phone: '0170 111111' },
+          { id: 'demo_h_2', name: 'Max Mustermann', email: 'max@beispiel.de', phone: '0170 222222' },
+          { id: 'demo_h_3', name: 'Lisa Schmidt', email: 'lisa@beispiel.de', phone: '0170 333333' }
+        ],
+        assignments: [
+          { id: 'demo_a_1', shift_id: 'demo_sh_1', helper_id: 'demo_h_1', confirmed: true },
+          { id: 'demo_a_2', shift_id: 'demo_sh_1', helper_id: 'demo_h_2', confirmed: true },
+          { id: 'demo_a_3', shift_id: 'demo_sh_2', helper_id: 'demo_h_1', confirmed: false },
+          { id: 'demo_a_4', shift_id: 'demo_sh_2', helper_id: 'demo_h_3', confirmed: true },
+          { id: 'demo_a_5', shift_id: 'demo_sh_3', helper_id: 'demo_h_2', confirmed: false }
+        ]
+      };
+    }
+
+    function loadDemoStore() {
+      try {
+        const raw = localStorage.getItem(DEMO_STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (_) {}
+      const def = getDefaultDemoData();
+      localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(def));
+      return def;
+    }
+
+    function saveDemoStore() {
+      localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify({
+        events: state.events,
+        shifts: state.shifts,
+        helpers: state.helpers,
+        assignments: state.assignments
+      }));
+    }
+
+    function getShiftStatus(shift) {
+      const assigned = state.assignments.filter((a) => a.shift_id === shift.id);
+      const count = assigned.length;
+      const confirmedCount = assigned.filter((a) => a.confirmed).length;
+      const needed = Number(shift.needed_helpers) || 1;
+      if (count >= needed && confirmedCount === count) {
+        return { key: 'full-confirmed', label: 'Voll & bestätigt', badgeClass: 'status-full-confirmed', barClass: 'bar-full-confirmed', count, confirmedCount, needed };
+      }
+      if (count >= needed) {
+        return { key: 'full-unconfirmed', label: 'Voll (offen)', badgeClass: 'status-full-unconfirmed', barClass: 'bar-full-unconfirmed', count, confirmedCount, needed };
+      }
+      return { key: 'open', label: `${count}/${needed} besetzt`, badgeClass: 'status-open', barClass: 'bar-open', count, confirmedCount, needed };
+    }
+
+    function setAuthView() {
+      $('auth-view').classList.remove('hidden');
+      $('app-view').classList.add('hidden');
+      $('header-actions').classList.add('hidden');
+      $('demo-bar').classList.add('hidden');
+    }
+
+    function setAppView() {
+      $('auth-view').classList.add('hidden');
+      $('app-view').classList.remove('hidden');
+      $('header-actions').classList.remove('hidden');
+      const badge = $('mode-badge');
+      if (state.mode === 'demo') {
+        badge.textContent = 'Demo-Modus';
+        badge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800';
+        $('header-user-email').textContent = 'demo@verein.de';
+        $('demo-bar').classList.remove('hidden');
+      } else {
+        badge.textContent = 'Supabase';
+        badge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800';
+        $('header-user-email').textContent = state.user?.email || '';
+        $('demo-bar').classList.add('hidden');
+      }
+    }
+
+    function setActiveTab(tab) {
+      state.activeTab = tab;
+      const map = {
+        events: ['tab-events', 'tab-btn-events'],
+        gantt: ['tab-gantt', 'tab-btn-gantt'],
+        helpers: ['tab-helpers', 'tab-btn-helpers']
+      };
+      Object.entries(map).forEach(([k, [panelId, btnId]]) => {
+        const panel = $(panelId);
+        const btn = $(btnId);
+        if (!panel || !btn) return;
+        const active = k === tab;
+        panel.classList.toggle('hidden', !active);
+        btn.setAttribute('aria-selected', String(active));
+        if (active) {
+          btn.className = 'px-4 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 text-white shadow-sm transition cursor-pointer';
+        } else {
+          btn.className = 'px-4 py-2.5 rounded-xl text-sm font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition cursor-pointer';
+        }
+      });
+      if (tab === 'gantt') renderGantt();
+      if (tab === 'helpers') renderHelpersList();
+      if (tab === 'events') {
+        renderEventsList();
+        renderEventDetail();
+      }
+    }
+
+    async function loadAllData() {
+      if (state.mode === 'demo') {
+        const store = loadDemoStore();
+        state.events = store.events || [];
+        state.shifts = store.shifts || [];
+        state.helpers = store.helpers || [];
+        state.assignments = store.assignments || [];
+      } else if (state.supabase && state.user) {
+        try {
+          const [evRes, shRes, hRes, aRes] = await Promise.all([
+            state.supabase.from('events').select('*').order('event_date', { ascending: true }),
+            state.supabase.from('shifts').select('*').order('start_time', { ascending: true }),
+            state.supabase.from('helpers').select('*').order('name', { ascending: true }),
+            state.supabase.from('assignments').select('*')
+          ]);
+          if (evRes.error) throw evRes.error;
+          if (shRes.error) throw shRes.error;
+          if (hRes.error) throw hRes.error;
+          if (aRes.error) throw aRes.error;
+          state.events = evRes.data || [];
+          state.shifts = shRes.data || [];
+          state.helpers = hRes.data || [];
+          state.assignments = aRes.data || [];
+        } catch (err) {
+          console.error(err);
+          showToast(`Fehler beim Laden: ${err.message || err}`);
+        }
+      }
+
+      if (state.selectedEventId && !state.events.some((e) => e.id === state.selectedEventId)) {
+        state.selectedEventId = null;
+      }
+      if (!state.selectedEventId && state.events.length > 0) {
+        state.selectedEventId = state.events[0].id;
+      }
+
+      renderTemplateSelects();
+      renderEventsList();
+      renderEventDetail();
+      renderHelpersList();
+      renderGanttFilter();
+      renderGantt();
+    }
+
+    function renderTemplateSelects() {
+      const evSel = $('event-template');
+      if (evSel) {
+        evSel.innerHTML = `<option value="">Keine Vorlage (leer starten)</option>` +
+          state.events.map((e) => `<option value="${escapeHtml(e.id)}">${escapeHtml(e.title)} (${escapeHtml(formatDateDE(e.event_date))})</option>`).join('');
+      }
+      const shSel = $('shift-template');
+      if (shSel) {
+        const evMap = Object.fromEntries(state.events.map((e) => [e.id, e.title]));
+        shSel.innerHTML = `<option value="">Keine Vorlage</option>` +
+          state.shifts.map((s) => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}${s.location ? ` (${escapeHtml(s.location)})` : ''} – ${escapeHtml(evMap[s.event_id] || '')}</option>`).join('');
+      }
+    }
+
+    function renderGanttFilter() {
+      const sel = $('gantt-filter');
+      if (!sel) return;
+      const cur = state.ganttFilter || 'all';
+      sel.innerHTML = `<option value="all">Alle Veranstaltungen</option>` +
+        state.events.map((e) => `<option value="${escapeHtml(e.id)}">${escapeHtml(e.title)}</option>`).join('');
+      sel.value = state.events.some((e) => e.id === cur) ? cur : 'all';
+      state.ganttFilter = sel.value;
+    }
+
+    function renderEventsList() {
+      const ul = $('events-list');
+      if (!ul) return;
+      if (state.events.length === 0) {
+        ul.innerHTML = `<li class="text-sm text-slate-500 py-2">Noch keine Veranstaltungen angelegt.</li>`;
+        return;
+      }
+      ul.innerHTML = state.events.map((ev) => {
+        const active = ev.id === state.selectedEventId;
+        const shCount = state.shifts.filter((s) => s.event_id === ev.id).length;
+        return `
+          <li>
+            <button type="button" data-select-event="${escapeHtml(ev.id)}" class="w-full text-left px-3.5 py-3 rounded-xl border transition cursor-pointer ${active ? 'border-blue-300 bg-blue-50 text-blue-900' : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-800'}">
+              <div class="font-semibold text-sm">${escapeHtml(ev.title)}</div>
+              <div class="text-xs text-slate-500 mt-0.5">${escapeHtml(formatDateDE(ev.event_date))}${ev.location ? ` · ${escapeHtml(ev.location)}` : ''} · ${shCount} ${shCount === 1 ? 'Schicht' : 'Schichten'}</div>
+            </button>
+          </li>`;
+      }).join('');
+
+      ul.querySelectorAll('[data-select-event]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.selectedEventId = btn.dataset.selectEvent;
+          renderEventsList();
+          renderEventDetail();
+        });
+      });
+    }
+
+    function buildHelperEventShifts(eventId, helperId) {
+      const eventShiftIds = new Set(state.shifts.filter((s) => s.event_id === eventId).map((s) => s.id));
+      const helperShiftIds = new Set(
+        state.assignments
+          .filter((a) => a.helper_id === helperId && eventShiftIds.has(a.shift_id))
+          .map((a) => a.shift_id)
+      );
+      return state.shifts
+        .filter((s) => helperShiftIds.has(s.id))
+        .sort((a, b) => new Date(a.start_time) - new Date(b.start_time));
+    }
+
+    function buildSingleMailto(ev, helper, shiftsForHelper) {
+      const listText = shiftsForHelper.map((s) => {
+        const loc = s.location || ev.location || '-';
+        return `• ${s.name} (${loc}): ${formatDateTimeDE(s.start_time)} bis ${formatTimeDE(s.end_time)} Uhr`;
+      }).join('\n');
+
+      const subject = shiftsForHelper.length > 1
+        ? `Deine Helfereinsätze: ${ev.title} (${shiftsForHelper.length} Schichten)`
+        : `Dein Helfereinsatz: ${ev.title} – ${shiftsForHelper[0]?.name || ''}`;
+
+      const body = [
+        `Hallo ${helper.name},`,
+        '',
+        `vielen herzlichen Dank für deine großartige Hilfsbereitschaft bei „${ev.title}“! Ohne dich wäre das nicht möglich.`,
+        '',
+        shiftsForHelper.length > 1 ? 'Hier sind alle deine eingeteilten Schichten im Überblick:' : 'Hier sind die Details zu deiner Schicht:',
+        listText,
+        ev.notes ? `\nHinweise: ${ev.notes}` : '',
+        '',
+        'Bitte gib uns kurz per Antwort auf diese E-Mail Bescheid, ob der Termin für dich passt.',
+        '',
+        'Herzliche Grüße',
+        'Dein Orga-Team'
+      ].filter((line) => line !== undefined).join('\n');
+
+      return `mailto:${encodeURIComponent(helper.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    }
+
+    function buildBccMailto(ev, shift, helpers) {
+      const emails = helpers.map((h) => h.email).filter(Boolean).join(',');
+      const loc = shift.location || ev.location || '-';
+      const subject = `Helfereinsatz: ${ev.title} – ${shift.name}`;
+      const body = [
+        'Hallo zusammen,',
+        '',
+        `vielen herzlichen Dank für eure tolle Hilfsbereitschaft bei „${ev.title}“!`,
+        '',
+        `Schicht: ${shift.name}`,
+        `Ort / Station: ${loc}`,
+        `Zeit: ${formatDateTimeDE(shift.start_time)} bis ${formatTimeDE(shift.end_time)} Uhr`,
+        ev.notes ? `Hinweise: ${ev.notes}` : '',
+        '',
+        'Bitte gebt uns kurz per Antwort Bescheid, ob ihr den Termin wahrnehmen könnt.',
+        '',
+        'Herzliche Grüße',
+        'Dein Orga-Team'
+      ].filter((line) => line !== undefined).join('\n');
+
+      return `mailto:?bcc=${encodeURIComponent(emails)}&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    }
+
+    function downloadShiftICS(ev, shiftsForHelper, helperName) {
+      const eventsBlock = shiftsForHelper.map((s) => {
+        const loc = s.location || ev.location || '';
+        const desc = `${ev.title} - ${s.name}${ev.notes ? `\\n${ev.notes.replace(/\r?\n/g, '\\n')}` : ''}`;
+        return [
+          'BEGIN:VEVENT',
+          `UID:${s.id}-${Date.now()}@vereins-helferplaner`,
+          `DTSTAMP:${formatICSDate(new Date().toISOString())}`,
+          `DTSTART:${formatICSDate(s.start_time)}`,
+          `DTEND:${formatICSDate(s.end_time)}`,
+          `SUMMARY:${ev.title}: ${s.name}`,
+          `LOCATION:${loc}`,
+          `DESCRIPTION:${desc}`,
+          'END:VEVENT'
+        ].join('\r\n');
+      }).join('\r\n');
+
+      const ics = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//Vereins-Helferplaner//DE',
+        'CALSCALE:GREGORIAN',
+        eventsBlock,
+        'END:VCALENDAR'
+      ].join('\r\n');
+
+      const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      const safeName = `${ev.title}-${helperName}`.replace(/[^a-zA-Z0-9_-]+/g, '_');
+      a.download = `${safeName}.ics`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function renderEventDetail() {
+      const ev = state.events.find((e) => e.id === state.selectedEventId);
+      const detail = $('event-detail');
+      const placeholder = $('event-placeholder');
+      if (!ev) {
+        detail.classList.add('hidden');
+        placeholder.classList.remove('hidden');
+        return;
+      }
+      detail.classList.remove('hidden');
+      placeholder.classList.add('hidden');
+
+      $('detail-title').textContent = ev.title;
+      $('detail-meta').textContent = `${formatDateDE(ev.event_date)}${ev.location ? ` · ${ev.location}` : ''}`;
+      $('detail-notes').textContent = ev.notes || '';
+
+      const container = $('shifts-container');
+      const evShifts = state.shifts
+        .filter((s) => s.event_id === ev.id)
+        .sort((a, b) => new Date(a.start_time) - new Date(b.start_time));
+
+      if (evShifts.length === 0) {
+        container.innerHTML = `<p class="text-sm text-slate-500">Noch keine Schichten für diese Veranstaltung angelegt.</p>`;
+        return;
+      }
+
+      const helperMap = Object.fromEntries(state.helpers.map((h) => [h.id, h]));
+
+      container.innerHTML = evShifts.map((shift) => {
+        const status = getShiftStatus(shift);
+        const shiftAssigns = state.assignments.filter((a) => a.shift_id === shift.id);
+        const assignedHelpers = shiftAssigns.map((a) => helperMap[a.helper_id]).filter(Boolean);
+        const isOpen = state.openShiftIds.has(shift.id);
+        const availableHelpers = state.helpers.filter((h) => !shiftAssigns.some((a) => a.helper_id === h.id));
+        const bccHref = assignedHelpers.length > 0 ? buildBccMailto(ev, shift, assignedHelpers) : '';
+
+        return `
+          <details data-shift-details="${escapeHtml(shift.id)}" ${isOpen ? 'open' : ''} class="border border-slate-200 rounded-2xl bg-slate-50/70 overflow-hidden">
+            <summary class="px-4 py-3.5 flex flex-wrap items-center justify-between gap-2 cursor-pointer select-none bg-white hover:bg-slate-50 transition">
+              <div class="min-w-0">
+                <div class="font-semibold text-sm text-slate-900">${escapeHtml(shift.name)}${shift.location ? ` <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 ml-1">${escapeHtml(shift.location)}</span>` : ''}</div>
+                <div class="text-xs text-slate-500 mt-0.5">${escapeHtml(formatDateTimeDE(shift.start_time))} – ${escapeHtml(formatTimeDE(shift.end_time))} Uhr</div>
+              </div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-xs font-semibold px-2.5 py-1 rounded-full border ${status.badgeClass}">${status.count}/${status.needed} · ${status.confirmedCount} bestätigt</span>
+                ${bccHref ? `<a href="${escapeHtml(bccHref)}" class="no-print px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700">E-Mail an alle (BCC)</a>` : ''}
+              </div>
+            </summary>
+
+            <div class="p-4 border-t border-slate-200 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 no-print">
+                <form data-assign-form="${escapeHtml(shift.id)}" class="flex flex-wrap items-center gap-2">
+                  <select name="helper_id" required class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm">
+                    <option value="">Helfer auswählen…</option>
+                    ${availableHelpers.map((h) => `<option value="${escapeHtml(h.id)}">${escapeHtml(h.name)}</option>`).join('')}
+                  </select>
+                  <button type="submit" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white cursor-pointer">Zuweisen</button>
+                </form>
+                <div class="flex items-center gap-2">
+                  <button type="button" data-edit-shift="${escapeHtml(shift.id)}" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 cursor-pointer">Bearbeiten</button>
+                  <button type="button" data-delete-shift="${escapeHtml(shift.id)}" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 cursor-pointer">Löschen</button>
+                </div>
+              </div>
+
+              <ul class="space-y-2">
+                ${shiftAssigns.length === 0 ? `<li class="text-xs text-slate-500">Noch keine Helfer zugewiesen.</li>` : shiftAssigns.map((a) => {
+                  const helper = helperMap[a.helper_id];
+                  if (!helper) return '';
+                  const helperShifts = buildHelperEventShifts(ev.id, helper.id);
+                  const mailHref = buildSingleMailto(ev, helper, helperShifts);
+                  return `
+                    <li class="flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2">
+                      <div class="min-w-0">
+                        <span class="text-sm font-medium text-slate-900">${escapeHtml(helper.name)}</span>
+                        ${helperShifts.length > 1 ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 ml-1">${helperShifts.length} Schichten</span>` : ''}
+                        <span class="text-xs font-semibold px-2 py-0.5 rounded-full border ml-1 ${a.confirmed ? 'status-full-confirmed' : 'bg-amber-50 text-amber-800 border-amber-200'}">${a.confirmed ? 'Bestätigt' : 'Offen'}</span>
+                      </div>
+                      <div class="flex items-center gap-1.5 flex-wrap no-print">
+                        ${a.confirmed ? '' : `
+                          <button type="button" data-toggle-confirm="${escapeHtml(a.id)}" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white cursor-pointer">Bestätigen</button>
+                          <button type="button" data-ics-shift="${escapeHtml(shift.id)}" data-ics-helper="${escapeHtml(helper.id)}" class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 cursor-pointer">.ics${helperShifts.length > 1 ? ` (alle ${helperShifts.length})` : ''}</button>
+                          <a href="${escapeHtml(mailHref)}" class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700">E-Mail</a>
+                        `}
+                        <button type="button" data-unassign="${escapeHtml(a.id)}" class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 cursor-pointer">Entfernen</button>
+                      </div>
+                    </li>`;
+                }).join('')}
+              </ul>
+            </div>
+          </details>`;
+      }).join('');
+
+      container.querySelectorAll('details[data-shift-details]').forEach((d) => {
+        d.addEventListener('toggle', () => {
+          const id = d.dataset.shiftDetails;
+          if (d.open) state.openShiftIds.add(id);
+          else state.openShiftIds.delete(id);
+        });
+      });
+
+      container.querySelectorAll('[data-assign-form]').forEach((form) => {
+        form.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const shiftId = form.dataset.assignForm;
+          const helperId = form.elements.helper_id.value;
+          if (!helperId) return;
+          state.openShiftIds.add(shiftId);
+          await createAssignment(shiftId, helperId);
+        });
+      });
+
+      container.querySelectorAll('[data-toggle-confirm]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const id = btn.dataset.toggleConfirm;
+          const assign = state.assignments.find((a) => a.id === id);
+          if (!assign) return;
+          state.openShiftIds.add(assign.shift_id);
+          await setAssignmentConfirmed(id, !assign.confirmed);
+        });
+      });
+
+      container.querySelectorAll('[data-unassign]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const id = btn.dataset.unassign;
+          const assign = state.assignments.find((a) => a.id === id);
+          if (assign) state.openShiftIds.add(assign.shift_id);
+          await deleteAssignment(id);
+        });
+      });
+
+      container.querySelectorAll('[data-ics-shift]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const helperId = btn.dataset.icsHelper;
+          const helper = helperMap[helperId];
+          if (!helper) return;
+          const shiftsForHelper = buildHelperEventShifts(ev.id, helperId);
+          downloadShiftICS(ev, shiftsForHelper, helper.name);
+        });
+      });
+
+      container.querySelectorAll('[data-edit-shift]').forEach((btn) => {
+        btn.addEventListener('click', () => openEditShiftModal(btn.dataset.editShift));
+      });
+
+      container.querySelectorAll('[data-delete-shift]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          await deleteShift(btn.dataset.deleteShift);
+        });
+      });
+    }
+
+    function renderHelpersList() {
+      const ul = $('helpers-list');
+      if (!ul) return;
+      if (state.helpers.length === 0) {
+        ul.innerHTML = `<li class="text-sm text-slate-500 py-2">Noch keine Helfer angelegt.</li>`;
+        return;
+      }
+      ul.innerHTML = state.helpers.map((h) => `
+        <li class="flex flex-wrap items-center justify-between gap-2 border border-slate-200 rounded-xl px-3.5 py-2.5 bg-white">
+          <div>
+            <div class="text-sm font-semibold text-slate-900">${escapeHtml(h.name)}</div>
+            <div class="text-xs text-slate-500">${escapeHtml(h.email)}${h.phone ? ` · ${escapeHtml(h.phone)}` : ''}</div>
+          </div>
+          <button type="button" data-delete-helper="${escapeHtml(h.id)}" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 cursor-pointer">Löschen</button>
+        </li>`).join('');
+
+      ul.querySelectorAll('[data-delete-helper]').forEach((btn) => {
+        btn.addEventListener('click', async () => deleteHelper(btn.dataset.deleteHelper));
+      });
+    }
+
+    function packLanes(items) {
+      const sorted = [...items].sort((a, b) => new Date(a.start_time) - new Date(b.start_time));
+      const lanes = [];
+      sorted.forEach((s) => {
+        const sStart = new Date(s.start_time).getTime();
+        let placed = false;
+        for (const lane of lanes) {
+          const lastEnd = new Date(lane[lane.length - 1].end_time).getTime();
+          if (sStart >= lastEnd) {
+            lane.push(s);
+            placed = true;
+            break;
+          }
+        }
+        if (!placed) lanes.push([s]);
+      });
+      return lanes;
+    }
+
+    function renderGantt() {
+      const container = $('gantt-container');
+      if (!container) return;
+
+      const filteredShifts = state.shifts.filter((s) => state.ganttFilter === 'all' || s.event_id === state.ganttFilter);
+      if (filteredShifts.length === 0) {
+        container.innerHTML = `<p class="text-sm text-slate-500 py-4">Keine Schichten für die aktuelle Auswahl vorhanden.</p>`;
+        return;
+      }
+
+      const eventMap = Object.fromEntries(state.events.map((e) => [e.id, e]));
+      if (state.ganttMode === 'days') {
+        renderGanttDays(container, filteredShifts, eventMap);
+        return;
+      }
+
+      const minMs = Math.min(...filteredShifts.map((s) => new Date(s.start_time).getTime()));
+      const maxMs = Math.max(...filteredShifts.map((s) => new Date(s.end_time).getTime()));
+      const rangeStart = new Date(minMs);
+      rangeStart.setMinutes(0, 0, 0);
+      const rangeEnd = new Date(maxMs);
+      if (rangeEnd.getTime() <= rangeStart.getTime()) rangeEnd.setHours(rangeEnd.getHours() + 1);
+      const totalSpanMs = Math.max(3600000, rangeEnd.getTime() - rangeStart.getTime());
+
+      // Gruppierung nach Veranstaltung + Ort
+      const groups = new Map();
+      filteredShifts.forEach((s) => {
+        const ev = eventMap[s.event_id];
+        const loc = (s.location || 'Ohne Ort').trim();
+        const key = `${s.event_id}__${loc.toLowerCase()}`;
+        if (!groups.has(key)) groups.set(key, { eventTitle: ev?.title || 'Veranstaltung', location: loc, shifts: [] });
+        groups.get(key).shifts.push(s);
+      });
+
+      const ticks = [];
+      const cur = new Date(rangeStart);
+      while (cur.getTime() <= rangeEnd.getTime() && ticks.length < 16) {
+        const pct = ((cur.getTime() - rangeStart.getTime()) / totalSpanMs) * 100;
+        ticks.push({ pct, label: `${cur.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })} ${String(cur.getHours()).padStart(2, '0')}:00` });
+        cur.setHours(cur.getHours() + Math.max(1, Math.ceil((totalSpanMs / 3600000) / 8)));
+      }
+
+      let rowsHtml = '';
+      groups.forEach((g) => {
+        const lanes = packLanes(g.shifts);
+        lanes.forEach((lane, idx) => {
+          const barsHtml = lane.map((s) => {
+            const st = getShiftStatus(s);
+            const left = ((new Date(s.start_time).getTime() - rangeStart.getTime()) / totalSpanMs) * 100;
+            const width = Math.max(2, ((new Date(s.end_time).getTime() - new Date(s.start_time).getTime()) / totalSpanMs) * 100);
+            const title = `${s.name} (${g.location}) · ${formatDateTimeDE(s.start_time)}–${formatTimeDE(s.end_time)} · ${st.count}/${st.needed}`;
+            return `<div title="${escapeHtml(title)}" class="absolute top-1.5 h-8 rounded-lg border px-2 flex items-center text-xs font-semibold truncate ${st.barClass}" style="left:${left}%;width:${width}%;">${escapeHtml(s.name)} (${st.count}/${st.needed})</div>`;
+          }).join('');
+          rowsHtml += `
+            <div class="grid grid-cols-12 border-t border-slate-200 items-center">
+              <div class="col-span-4 sm:col-span-3 px-3 py-2 text-xs">
+                <div class="font-semibold text-slate-900 truncate">${escapeHtml(g.eventTitle)}</div>
+                <div class="text-slate-500 truncate">${escapeHtml(g.location)}${idx > 0 ? ` (Spur ${idx + 1})` : ''}</div>
+              </div>
+              <div class="col-span-8 sm:col-span-9 relative h-11 bg-slate-50/70">${barsHtml}</div>
+            </div>`;
+        });
+      });
+
+      container.innerHTML = `
+        <div class="gantt-scroll overflow-x-auto border border-slate-200 rounded-2xl bg-white">
+          <div class="gantt-inner min-w-[700px]">
+            <div class="grid grid-cols-12 bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500">
+              <div class="col-span-4 sm:col-span-3 px-3 py-2">Veranstaltung &amp; Ort</div>
+              <div class="col-span-8 sm:col-span-9 relative h-8">
+                ${ticks.map((t) => `<span class="absolute top-2 -translate-x-1/2 whitespace-nowrap" style="left:${t.pct}%;">${escapeHtml(t.label)}</span>`).join('')}
+              </div>
+            </div>
+            ${rowsHtml}
+          </div>
+        </div>`;
+    }
+
+    function renderGanttDays(container, shifts, eventMap) {
+      const byDay = new Map();
+      shifts.forEach((s) => {
+        const d = new Date(s.start_time);
+        const dayKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        if (!byDay.has(dayKey)) byDay.set(dayKey, []);
+        byDay.get(dayKey).push(s);
+      });
+
+      const html = [...byDay.entries()].sort().map(([dayKey, dayShifts]) => {
+        const dayStartMs = new Date(`${dayKey}T00:00:00`).getTime();
+        const maxEndMs = Math.max(...dayShifts.map((s) => new Date(s.end_time).getTime()));
+        const totalHours = Math.max(24, Math.ceil((maxEndMs - dayStartMs) / 3600000));
+        const totalSpanMs = totalHours * 3600000;
+
+        const locGroups = new Map();
+        dayShifts.forEach((s) => {
+          const ev = eventMap[s.event_id];
+          const loc = (s.location || 'Ohne Ort').trim();
+          const key = `${s.event_id}__${loc.toLowerCase()}`;
+          if (!locGroups.has(key)) locGroups.set(key, { eventTitle: ev?.title || '', location: loc, shifts: [] });
+          locGroups.get(key).shifts.push(s);
+        });
+
+        let rows = '';
+        locGroups.forEach((g) => {
+          packLanes(g.shifts).forEach((lane) => {
+            const bars = lane.map((s) => {
+              const st = getShiftStatus(s);
+              const left = ((new Date(s.start_time).getTime() - dayStartMs) / totalSpanMs) * 100;
+              const width = Math.max(3, ((new Date(s.end_time).getTime() - new Date(s.start_time).getTime()) / totalSpanMs) * 100);
+              return `<div title="${escapeHtml(`${s.name}: ${formatTimeDE(s.start_time)}–${formatTimeDE(s.end_time)}`)}" class="absolute top-1.5 h-8 rounded-lg border px-2 flex items-center text-[11px] font-semibold truncate ${st.barClass}" style="left:${left}%;width:${width}%;">${escapeHtml(s.name)} (${escapeHtml(formatTimeDE(s.start_time))}–${escapeHtml(formatTimeDE(s.end_time))})</div>`;
+            }).join('');
+            rows += `
+              <div class="grid grid-cols-12 border-t border-slate-200 items-center">
+                <div class="col-span-4 sm:col-span-3 px-3 py-2 text-xs">
+                  <div class="font-semibold text-slate-900 truncate">${escapeHtml(g.location)}</div>
+                  <div class="text-slate-500 truncate">${escapeHtml(g.eventTitle)}</div>
+                </div>
+                <div class="col-span-8 sm:col-span-9 relative h-11 bg-slate-50/70">${bars}</div>
+              </div>`;
+          });
+        });
+
+        const hourLabels = [];
+        for (let h = 0; h <= totalHours; h += 6) {
+          const pct = (h / totalHours) * 100;
+          const lbl = h >= 24 ? `${String(h - 24).padStart(2, '0')}:00 (+1)` : `${String(h).padStart(2, '0')}:00`;
+          hourLabels.push(`<span class="absolute top-1.5 -translate-x-1/2 whitespace-nowrap" style="left:${pct}%;">${lbl}</span>`);
+        }
+
+        return `
+          <div class="border border-slate-200 rounded-2xl bg-white overflow-hidden gantt-scroll">
+            <div class="gantt-inner min-w-[680px]">
+              <div class="grid grid-cols-12 bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-600">
+                <div class="col-span-4 sm:col-span-3 px-3 py-2">${escapeHtml(formatDateDE(dayKey))}</div>
+                <div class="col-span-8 sm:col-span-9 relative h-7">${hourLabels.join('')}</div>
+              </div>
+              ${rows}
+            </div>
+          </div>`;
+      }).join('');
+
+      container.innerHTML = html;
+    }
+
+    async function createEvent(payload, templateEventId) {
+      let newEvent = null;
+      if (state.mode === 'demo') {
+        newEvent = { id: uid('ev'), ...payload };
+        state.events.push(newEvent);
+      } else {
+        const { data, error } = await state.supabase.from('events').insert([{ ...payload, owner_id: state.user.id }]).select().single();
+        if (error) return showToast(`Fehler: ${error.message}`);
+        newEvent = data;
+      }
+
+      if (templateEventId) {
+        const tplEvent = state.events.find((e) => e.id === templateEventId);
+        const tplShifts = state.shifts.filter((s) => s.event_id === templateEventId);
+        const dayDiffMs = tplEvent ? (new Date(`${payload.event_date}T00:00:00`).getTime() - new Date(`${tplEvent.event_date}T00:00:00`).getTime()) : 0;
+
+        for (const s of tplShifts) {
+          const newStart = new Date(new Date(s.start_time).getTime() + dayDiffMs).toISOString();
+          const newEnd = new Date(new Date(s.end_time).getTime() + dayDiffMs).toISOString();
+          const shPayload = { event_id: newEvent.id, name: s.name, location: s.location || '', needed_helpers: s.needed_helpers, start_time: newStart, end_time: newEnd };
+          let createdShiftId = null;
+          if (state.mode === 'demo') {
+            const ns = { id: uid('sh'), ...shPayload };
+            state.shifts.push(ns);
+            createdShiftId = ns.id;
+          } else {
+            const { data: sd } = await state.supabase.from('shifts').insert([{ ...shPayload, owner_id: state.user.id }]).select().single();
+            createdShiftId = sd?.id;
+          }
+          if (createdShiftId) {
+            const tplAssigns = state.assignments.filter((a) => a.shift_id === s.id);
+            for (const a of tplAssigns) {
+              if (state.mode === 'demo') {
+                state.assignments.push({ id: uid('a'), shift_id: createdShiftId, helper_id: a.helper_id, confirmed: false });
+              } else {
+                await state.supabase.from('assignments').insert([{ shift_id: createdShiftId, helper_id: a.helper_id, confirmed: false, owner_id: state.user.id }]);
+              }
+            }
+          }
+        }
+      }
+
+      if (state.mode === 'demo') saveDemoStore();
+      state.selectedEventId = newEvent.id;
+      showToast('Veranstaltung gespeichert.');
+      await loadAllData();
+    }
+
+    async function createShift(payload, templateShiftId) {
+      let createdShiftId = null;
+      if (state.mode === 'demo') {
+        const ns = { id: uid('sh'), ...payload };
+        state.shifts.push(ns);
+        createdShiftId = ns.id;
+      } else {
+        const { data, error } = await state.supabase.from('shifts').insert([{ ...payload, owner_id: state.user.id }]).select().single();
+        if (error) return showToast(`Fehler: ${error.message}`);
+        createdShiftId = data.id;
+      }
+      if (templateShiftId && createdShiftId) {
+        const tplAssigns = state.assignments.filter((a) => a.shift_id === templateShiftId);
+        for (const a of tplAssigns) {
+          if (state.mode === 'demo') {
+            state.assignments.push({ id: uid('a'), shift_id: createdShiftId, helper_id: a.helper_id, confirmed: false });
+          } else {
+            await state.supabase.from('assignments').insert([{ shift_id: createdShiftId, helper_id: a.helper_id, confirmed: false, owner_id: state.user.id }]);
+          }
+        }
+      }
+      if (state.mode === 'demo') saveDemoStore();
+      showToast('Schicht angelegt.');
+      await loadAllData();
+    }
+
+    async function createAssignment(shiftId, helperId) {
+      if (state.mode === 'demo') {
+        state.assignments.push({ id: uid('a'), shift_id: shiftId, helper_id: helperId, confirmed: false });
+        saveDemoStore();
+      } else {
+        const { error } = await state.supabase.from('assignments').insert([{ shift_id: shiftId, helper_id: helperId, confirmed: false, owner_id: state.user.id }]);
+        if (error) return showToast(`Fehler: ${error.message}`);
+      }
+      showToast('Helfer zugewiesen.');
+      await loadAllData();
+    }
+
+    async function setAssignmentConfirmed(id, confirmed) {
+      if (state.mode === 'demo') {
+        const a = state.assignments.find((x) => x.id === id);
+        if (a) a.confirmed = confirmed;
+        saveDemoStore();
+      } else {
+        const { error } = await state.supabase.from('assignments').update({ confirmed }).eq('id', id);
+        if (error) return showToast(`Fehler: ${error.message}`);
+      }
+      showToast(confirmed ? 'Einsatz bestätigt.' : 'Status auf offen gesetzt.');
+      await loadAllData();
+    }
+
+    async function deleteAssignment(id) {
+      if (state.mode === 'demo') {
+        state.assignments = state.assignments.filter((a) => a.id !== id);
+        saveDemoStore();
+      } else {
+        const { error } = await state.supabase.from('assignments').delete().eq('id', id);
+        if (error) return showToast(`Fehler: ${error.message}`);
+      }
+      showToast('Helfer entfernt.');
+      await loadAllData();
+    }
+
+    async function deleteShift(id) {
+      if (state.mode === 'demo') {
+        state.shifts = state.shifts.filter((s) => s.id !== id);
+        state.assignments = state.assignments.filter((a) => a.shift_id !== id);
+        saveDemoStore();
+      } else {
+        const { error } = await state.supabase.from('shifts').delete().eq('id', id);
+        if (error) return showToast(`Fehler: ${error.message}`);
+      }
+      showToast('Schicht gelöscht.');
+      await loadAllData();
+    }
+
+    async function deleteHelper(id) {
+      if (state.mode === 'demo') {
+        state.helpers = state.helpers.filter((h) => h.id !== id);
+        state.assignments = state.assignments.filter((a) => a.helper_id !== id);
+        saveDemoStore();
+      } else {
+        const { error } = await state.supabase.from('helpers').delete().eq('id', id);
+        if (error) return showToast(`Fehler: ${error.message}`);
+      }
+      showToast('Helfer gelöscht.');
+      await loadAllData();
+    }
+
+    function openEditEventModal() {
+      const ev = state.events.find((e) => e.id === state.selectedEventId);
+      if (!ev) return;
+      state.editingEventId = ev.id;
+      $('edit-event-title').value = ev.title || '';
+      $('edit-event-date').value = ev.event_date || '';
+      $('edit-event-location').value = ev.location || '';
+      $('edit-event-notes').value = ev.notes || '';
+      openModal($('edit-event-modal'));
+    }
+
+    function openEditShiftModal(shiftId) {
+      const sh = state.shifts.find((s) => s.id === shiftId);
+      if (!sh) return;
+      state.editingShiftId = sh.id;
+      $('edit-shift-name').value = sh.name || '';
+      $('edit-shift-location').value = sh.location || '';
+      $('edit-shift-needed').value = sh.needed_helpers || 1;
+      $('edit-shift-start').value = toLocalInputValue(sh.start_time);
+      $('edit-shift-end').value = toLocalInputValue(sh.end_time);
+      openModal($('edit-shift-modal'));
+    }
+
+    function printSection(mode) {
+      document.body.classList.remove('print-shifts', 'print-gantt');
+      document.body.classList.add(mode);
+      window.print();
+      setTimeout(() => document.body.classList.remove('print-shifts', 'print-gantt'), 300);
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      // Supabase-Client initialisieren
+      try {
+        if (window.supabase && typeof window.supabase.createClient === 'function') {
+          state.supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+        }
+      } catch (err) {
+        console.error('Supabase Init:', err);
+      }
+
+      // Auth-Status überwachen
+      if (state.supabase) {
+        try {
+          const { data } = await state.supabase.auth.getSession();
+          if (data?.session?.user) {
+            state.mode = 'supabase';
+            state.user = data.session.user;
+            setAppView();
+            await loadAllData();
+          } else {
+            setAuthView();
+          }
+          state.supabase.auth.onAuthStateChange(async (_event, session) => {
+            if (state.mode === 'demo') return;
+            if (session?.user) {
+              state.user = session.user;
+              setAppView();
+              await loadAllData();
+            } else {
+              state.user = null;
+              setAuthView();
+            }
+          });
+        } catch (err) {
+          console.error(err);
+          setAuthView();
+        }
+      } else {
+        setAuthView();
+      }
+
+      // Login
+      $('auth-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const email = $('auth-email').value.trim();
+        const password = $('auth-password').value;
+        const msg = $('auth-message');
+        msg.textContent = '';
+        if (!state.supabase) {
+          msg.textContent = 'Supabase konnte nicht geladen werden. Bitte Demo-Modus testen.';
+          return;
+        }
+        state.mode = 'supabase';
+        const { data, error } = await state.supabase.auth.signInWithPassword({ email, password });
+        if (error) {
+          msg.textContent = `Anmeldung fehlgeschlagen: ${error.message}`;
+          return;
+        }
+        state.user = data.user;
+        setAppView();
+        await loadAllData();
+      });
+
+      // Registrierung
+      $('btn-signup').addEventListener('click', async () => {
+        const email = $('auth-email').value.trim();
+        const password = $('auth-password').value;
+        const msg = $('auth-message');
+        msg.textContent = '';
+        if (!email || password.length < 6) {
+          msg.textContent = 'Bitte E-Mail und ein Passwort mit mindestens 6 Zeichen eingeben.';
+          return;
+        }
+        if (!state.supabase) {
+          msg.textContent = 'Supabase konnte nicht geladen werden.';
+          return;
+        }
+        const { error } = await state.supabase.auth.signUp({ email, password });
+        if (error) {
+          msg.textContent = `Registrierung fehlgeschlagen: ${error.message}`;
+          return;
+        }
+        msg.textContent = 'Account angelegt! Sie können sich jetzt anmelden.';
+      });
+
+      // Demo starten / zurücksetzen
+      $('btn-start-demo').addEventListener('click', async () => {
+        state.mode = 'demo';
+        state.user = { email: 'demo@verein.de' };
+        setAppView();
+        await loadAllData();
+        showToast('Demo-Modus gestartet.');
+      });
+
+      $('btn-reset-demo').addEventListener('click', async () => {
+        localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(getDefaultDemoData()));
+        await loadAllData();
+        showToast('Beispieldaten zurückgesetzt.');
+      });
+
+      // Abmelden
+      $('btn-logout').addEventListener('click', async () => {
+        if (state.mode === 'supabase' && state.supabase) {
+          await state.supabase.auth.signOut();
+        }
+        state.mode = 'supabase';
+        state.user = null;
+        state.selectedEventId = null;
+        setAuthView();
+      });
+
+      // Tabs
+      $('tab-btn-events').addEventListener('click', () => setActiveTab('events'));
+      $('tab-btn-gantt').addEventListener('click', () => setActiveTab('gantt'));
+      $('tab-btn-helpers').addEventListener('click', () => setActiveTab('helpers'));
+
+      // Drucken
+      $('btn-print-shifts').addEventListener('click', () => {
+        setActiveTab('events');
+        printSection('print-shifts');
+      });
+      $('btn-print-gantt').addEventListener('click', () => {
+        setActiveTab('gantt');
+        printSection('print-gantt');
+      });
+
+      // Gantt-Steuerung
+      $('gantt-filter').addEventListener('change', (e) => {
+        state.ganttFilter = e.target.value;
+        renderGantt();
+      });
+      ['gantt-mode-shifts', 'gantt-mode-days'].forEach((id) => {
+        $(id).addEventListener('click', () => {
+          state.ganttMode = $(id).dataset.ganttMode;
+          $('gantt-mode-shifts').className = state.ganttMode === 'shifts'
+            ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm transition cursor-pointer'
+            : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+          $('gantt-mode-days').className = state.ganttMode === 'days'
+            ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm transition cursor-pointer'
+            : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+          renderGantt();
+        });
+      });
+
+      // Veranstaltung anlegen
+      $('event-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const payload = {
+          title: $('event-title').value.trim(),
+          event_date: $('event-date').value,
+          location: $('event-location').value.trim(),
+          notes: $('event-notes').value.trim()
+        };
+        const tplId = $('event-template').value;
+        await createEvent(payload, tplId);
+        e.target.reset();
+      });
+
+      // Veranstaltung bearbeiten / löschen
+      $('btn-edit-event').addEventListener('click', openEditEventModal);
+      $('btn-close-event-modal').addEventListener('click', () => closeModal($('edit-event-modal')));
+      $('btn-cancel-event-modal').addEventListener('click', () => closeModal($('edit-event-modal')));
+      $('edit-event-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const payload = {
+          title: $('edit-event-title').value.trim(),
+          event_date: $('edit-event-date').value,
+          location: $('edit-event-location').value.trim(),
+          notes: $('edit-event-notes').value.trim()
+        };
+        if (state.mode === 'demo') {
+          const ev = state.events.find((x) => x.id === state.editingEventId);
+          if (ev) Object.assign(ev, payload);
+          saveDemoStore();
+        } else {
+          const { error } = await state.supabase.from('events').update(payload).eq('id', state.editingEventId);
+          if (error) return showToast(`Fehler: ${error.message}`);
+        }
+        closeModal($('edit-event-modal'));
+        showToast('Veranstaltung aktualisiert.');
+        await loadAllData();
+      });
+
+      $('btn-delete-event').addEventListener('click', async () => {
+        const id = state.selectedEventId;
+        if (!id) return;
+        if (state.mode === 'demo') {
+          const shIds = new Set(state.shifts.filter((s) => s.event_id === id).map((s) => s.id));
+          state.events = state.events.filter((e) => e.id !== id);
+          state.shifts = state.shifts.filter((s) => s.event_id !== id);
+          state.assignments = state.assignments.filter((a) => !shIds.has(a.shift_id));
+          saveDemoStore();
+        } else {
+          const { error } = await state.supabase.from('events').delete().eq('id', id);
+          if (error) return showToast(`Fehler: ${error.message}`);
+        }
+        state.selectedEventId = null;
+        showToast('Veranstaltung gelöscht.');
+        await loadAllData();
+      });
+
+      // Schicht-Vorlage füllt Formular aus
+      $('shift-template').addEventListener('change', (e) => {
+        const sh = state.shifts.find((s) => s.id === e.target.value);
+        if (!sh) return;
+        $('shift-name').value = sh.name || '';
+        $('shift-location').value = sh.location || '';
+        $('shift-needed').value = sh.needed_helpers || 2;
+        $('shift-start').value = toLocalInputValue(sh.start_time);
+        $('shift-end').value = toLocalInputValue(sh.end_time);
+      });
+
+      // Schicht anlegen
+      $('shift-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!state.selectedEventId) return;
+        const payload = {
+          event_id: state.selectedEventId,
+          name: $('shift-name').value.trim(),
+          location: $('shift-location').value.trim(),
+          needed_helpers: Number($('shift-needed').value) || 1,
+          start_time: new Date($('shift-start').value).toISOString(),
+          end_time: new Date($('shift-end').value).toISOString()
+        };
+        const tplId = $('shift-template').value;
+        await createShift(payload, tplId);
+        e.target.reset();
+      });
+
+      // Schicht bearbeiten
+      $('btn-close-shift-modal').addEventListener('click', () => closeModal($('edit-shift-modal')));
+      $('btn-cancel-shift-modal').addEventListener('click', () => closeModal($('edit-shift-modal')));
+      $('edit-shift-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const payload = {
+          name: $('edit-shift-name').value.trim(),
+          location: $('edit-shift-location').value.trim(),
+          needed_helpers: Number($('edit-shift-needed').value) || 1,
+          start_time: new Date($('edit-shift-start').value).toISOString(),
+          end_time: new Date($('edit-shift-end').value).toISOString()
+        };
+        if (state.mode === 'demo') {
+          const sh = state.shifts.find((x) => x.id === state.editingShiftId);
+          if (sh) Object.assign(sh, payload);
+          saveDemoStore();
+        } else {
+          const { error } = await state.supabase.from('shifts').update(payload).eq('id', state.editingShiftId);
+          if (error) return showToast(`Fehler: ${error.message}`);
+        }
+        closeModal($('edit-shift-modal'));
+        showToast('Schicht aktualisiert.');
+        await loadAllData();
+      });
+
+      // Helfer anlegen
+      $('helper-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const payload = {
+          name: $('helper-name').value.trim(),
+          email: $('helper-email').value.trim(),
+          phone: $('helper-phone').value.trim()
+        };
+        if (state.mode === 'demo') {
+          state.helpers.push({ id: uid('h'), ...payload });
+          saveDemoStore();
+        } else {
+          const { error } = await state.supabase.from('helpers').insert([{ ...payload, owner_id: state.user.id }]);
+          if (error) return showToast(`Fehler: ${error.message}`);
+        }
+        e.target.reset();
+        showToast('Helfer gespeichert.');
+        await loadAllData();
+      });
+
+      // Impressum & Datenschutz Modals
+      const impressumModal = $('impressum-modal');
+      const privacyModal = $('privacy-modal');
+      $('btn-open-impressum')?.addEventListener('click', () => openModal(impressumModal));
+      $('btn-close-impressum-modal')?.addEventListener('click', () => closeModal(impressumModal));
+      $('btn-cancel-impressum-modal')?.addEventListener('click', () => closeModal(impressumModal));
+      impressumModal?.addEventListener('click', (e) => { if (e.target === impressumModal) closeModal(impressumModal); });
+
+      $('btn-open-privacy')?.addEventListener('click', () => openModal(privacyModal));
+      $('btn-close-privacy-modal')?.addEventListener('click', () => closeModal(privacyModal));
+      $('btn-cancel-privacy-modal')?.addEventListener('click', () => closeModal(privacyModal));
+      privacyModal?.addEventListener('click', (e) => { if (e.target === privacyModal) closeModal(privacyModal); });
+    });
+  </script>
+</body>
+</html>
