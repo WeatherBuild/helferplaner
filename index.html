@@ -5,83 +5,61 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Vereins-Helferplaner</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { theme: { extend: { colors: { blue: {
+      50:'#f9f0f6',100:'#f2e0ed',200:'#e4c1db',300:'#d197c1',500:'#a04d87',600:'#863a6f',700:'#6d2e5a',900:'#401b35'
+    } } } } };
+  </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    /* Ampel-Design-Tokens (weiche Pastellfarben) */
-    .status-full-confirmed {
-      background-color: #a7f3d0;
-      color: #065f46;
-      border-color: #6ee7b7;
-    }
-    .status-full-unconfirmed {
-      background-color: #ecfdf5;
-      color: #047857;
-      border-color: #a7f3d0;
-    }
-    .status-open {
-      background-color: #ffedd5;
-      color: #9a3412;
-      border-color: #fed7aa;
-    }
+    :root{--ink:#2b2230;--line:#e9e3ea;--ok:#a9dcc3;--wait:#f6dc8c;--open:#f5b7a6}
+    body{font-family:Figtree,system-ui,sans-serif;background:#f8f6f8;color:var(--ink)}
+    h1,h2,h3{letter-spacing:-.015em}
+    header{background:#fff!important;border-top:4px solid #863a6f;border-color:#863a6f var(--line) var(--line)!important}
+    main section.shadow-sm,#auth-view>div{border-color:var(--line);box-shadow:0 8px 24px -18px rgba(43,34,48,.3)}
+    input,select,textarea{background:#fff}
+    :focus-visible{outline:2px solid #863a6f;outline-offset:2px}
+    nav[role=tablist]{background:#efe9ef;padding:4px;border-radius:16px;width:fit-content;max-width:100%}
+    nav[role=tablist] button{border-color:transparent}
+    nav[role=tablist] button[aria-selected=false]{background:transparent}
+    .bg-amber-500{background:#fbe7b0!important;color:#5c4208!important}
+    .status-full-confirmed{background:#d5f1e4;color:#0f6043;border-color:#9fdcc2}
+    .status-full-unconfirmed{background:#fdf0cc;color:#73520a;border-color:#f2d582}
+    .status-open{background:#fde3db;color:#a03314;border-color:#f7bcab}
 
-    .bar-full-confirmed {
-      background-color: #a7f3d0;
-      color: #064e3b;
-      border-color: #6ee7b7;
-    }
-    .bar-full-unconfirmed {
-      background-color: #ecfdf5;
-      color: #065f46;
-      border-color: #a7f3d0;
-    }
-    .bar-open {
-      background-color: #fed7aa;
-      color: #7c2d12;
-      border-color: #fdba74;
-    }
+    /* Gantt */
+    .bar-full-confirmed{background:var(--ok);color:#0d3f2b}
+    .bar-full-unconfirmed{background:var(--wait);color:#3d2c02}
+    .bar-open{background:var(--open);color:#5a1a0b}
+    .g-day{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#fff}
+    .g-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+    .g-scroll{overflow-x:auto}
+    .g-row{display:flex;border-top:1px solid var(--line)}
+    .g-row:first-child{border-top:0;background:#f7f8fc}
+    .g-label{width:132px;flex:none;position:sticky;left:0;z-index:2;background:inherit;background-color:#fff;border-right:1px solid var(--line);padding:10px 14px;font-weight:700;font-size:13px;display:flex;align-items:center;overflow-wrap:anywhere}
+    .g-track{position:relative;flex:1;background-image:linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:var(--step) 100%}
+    .g-tick{position:absolute;top:8px;font-size:12px;color:#6f6375;padding-left:5px;font-variant-numeric:tabular-nums}
+    .g-bar{position:absolute;height:48px;border:2px solid #fff;border-radius:10px;padding:5px 9px;text-align:left;overflow:hidden;white-space:nowrap;cursor:pointer;line-height:1.25}
+    .g-bar:hover{filter:brightness(.95)}
+    .g-compact .g-bar{height:30px;padding:3px 7px}
+    .g-compact .g-bar span{display:none}
+    .g-compact .g-label{width:100px;padding:6px 10px;font-size:12px}
+    .g-bar b,.g-bar span{display:block;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+    .g-bar b{font-size:13px}
+    .g-sum{font-size:12px;font-weight:700;border-radius:99px;padding:4px 10px;border:1px solid}
+    .g-meter{height:8px;border-radius:99px;background:#efe9ef;overflow:hidden;flex:1;min-width:120px}
+    .g-meter i{display:block;height:100%;background:var(--ok)}
 
-    /* Weichere Pastell-Buttons */
-    .bg-blue-600 {
-      background-color: #dbeafe !important;
-      color: #1e40af !important;
-      border: 1px solid #bfdbfe;
-    }
-    .bg-blue-600:hover,
-    .hover\:bg-blue-700:hover {
-      background-color: #bfdbfe !important;
-    }
-    .bg-amber-500 {
-      background-color: #fef3c7 !important;
-      color: #92400e !important;
-      border: 1px solid #fde68a;
-    }
-    .bg-amber-500:hover,
-    .hover\:bg-amber-600:hover {
-      background-color: #fde68a !important;
-    }
-    .bg-emerald-700 {
-      background-color: #a7f3d0 !important;
-      color: #065f46 !important;
-      border: 1px solid #6ee7b7;
-    }
-    .bg-emerald-700:hover,
-    .hover\:bg-emerald-800:hover {
-      background-color: #6ee7b7 !important;
-    }
-    .bg-amber-900 {
-      background-color: #fde68a !important;
-      color: #78350f !important;
-      border: 1px solid #fcd34d;
-    }
-    .bg-amber-900:hover,
-    .hover\:bg-amber-800:hover {
-      background-color: #fcd34d !important;
-    }
-    .bg-orange-400 {
-      background-color: #fed7aa !important;
-    }
-
+    .g-roster { display: none; }
     @media print {
+      body { display: block !important; min-height: 0 !important; }
+      .g-newday { break-before: page; }
+      .g-roster { display: table; width: 100%; border-collapse: collapse; font-size: 11px; }
+      .g-roster th, .g-roster td { text-align: left; padding: 4px 8px; border-top: 1px solid #ccc; }
+      .g-roster tr { break-inside: avoid; }
+
       body {
         background: #ffffff !important;
         color: #0f172a !important;
@@ -131,6 +109,10 @@
         min-width: 0 !important;
         width: 100% !important;
       }
+      .g-day { overflow: visible; }
+      .g-scroll { break-inside: avoid; }
+      .g-scroll { overflow: visible !important; }
+      .g-bar, .g-meter i { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     }
   </style>
 </head>
@@ -347,7 +329,9 @@
             <div class="space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <h3 class="text-base font-bold text-slate-900">Schichten &amp; Helfer-Zuweisung</h3>
-                <span class="text-xs text-slate-500 no-print">Klicken zum Auf-/Zuklappen</span>
+                <label class="text-xs font-semibold text-slate-700 flex items-center gap-2 no-print">Ort / Station
+                  <select id="shift-loc-filter" class="px-3 py-1.5 rounded-xl border border-slate-300 text-sm font-medium"></select>
+                </label>
               </div>
               <div id="shifts-container" class="space-y-3"></div>
             </div>
@@ -364,12 +348,8 @@
         <section class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h2 class="text-lg font-bold text-slate-900">Gantt-Diagramm über Tage &amp; Schichten</h2>
-              <p class="text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-3">
-                <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-200 border border-emerald-400 inline-block"></span> Voll &amp; alle bestätigt</span>
-                <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-50 border border-emerald-200 inline-block"></span> Voll, Bestätigung offen</span>
-                <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-orange-200 border border-orange-300 inline-block"></span> Noch nicht voll besetzt</span>
-              </p>
+              <h2 class="text-lg font-bold text-slate-900">Einsatzplan</h2>
+              <p class="text-xs text-slate-600 mt-2 flex flex-wrap items-center gap-4"><span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bar-full-confirmed inline-block"></span> Voll und bestätigt</span><span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bar-full-unconfirmed inline-block"></span> Voll, Bestätigung fehlt</span><span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bar-open inline-block"></span> Helfer fehlen</span><span class="no-print">Balken anklicken, um die Schicht zu öffnen</span></p>
             </div>
             <div class="flex flex-wrap items-center gap-2 no-print">
               <div class="inline-flex rounded-xl border border-slate-300 bg-slate-100 p-0.5" role="group" aria-label="Gantt-Ansichtsmodus">
@@ -377,7 +357,7 @@
                   Alle Schichten
                 </button>
                 <button id="gantt-mode-days" type="button" data-gantt-mode="days" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer">
-                  Nur Tage
+                  Tagesübersicht
                 </button>
               </div>
               <select id="gantt-filter" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
@@ -645,6 +625,7 @@
       activeTab: 'events',
       ganttMode: 'shifts', // 'shifts' | 'days'
       ganttFilter: 'all',
+      locFilter: 'all',
       selectedEventId: null,
       openShiftIds: new Set(),
       events: [],
@@ -1102,6 +1083,14 @@
         .filter((s) => s.event_id === ev.id)
         .sort((a, b) => new Date(a.start_time) - new Date(b.start_time));
 
+      const locOf = (s) => (s.location || '').trim() || 'Ohne Ort';
+      const locs = [...new Set(evShifts.map(locOf))].sort((a, b) => a.localeCompare(b, 'de'));
+      if (!locs.includes(state.locFilter)) state.locFilter = 'all';
+      const locSel = $('shift-loc-filter');
+      locSel.innerHTML = `<option value="all">Alle Orte</option>` + locs.map((l) => `<option value="${escapeHtml(l)}">${escapeHtml(l)}</option>`).join('');
+      locSel.value = state.locFilter;
+      locSel.onchange = () => { state.locFilter = locSel.value; renderEventDetail(); };
+
       if (evShifts.length === 0) {
         container.innerHTML = `<p class="text-sm text-slate-500">Noch keine Schichten für diese Veranstaltung angelegt.</p>`;
         return;
@@ -1109,7 +1098,7 @@
 
       const helperMap = Object.fromEntries(state.helpers.map((h) => [h.id, h]));
 
-      container.innerHTML = evShifts.map((shift) => {
+      container.innerHTML = evShifts.filter((s) => state.locFilter === 'all' || locOf(s) === state.locFilter).map((shift) => {
         const status = getShiftStatus(shift);
         const shiftAssigns = state.assignments.filter((a) => a.shift_id === shift.id);
         const assignedHelpers = shiftAssigns.map((a) => helperMap[a.helper_id]).filter(Boolean);
@@ -1272,148 +1261,135 @@
       return lanes;
     }
 
+    function dayKeyOf(iso) {
+      const d = new Date(iso);
+      const p = (n) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+    }
+
+    // Ein Block pro Veranstaltung und Tag, jeweils mit eigener Zeitachse
+    function groupByDay(shifts, perEvent) {
+      const map = new Map();
+      [...shifts].sort((a, b) => new Date(a.start_time) - new Date(b.start_time)).forEach((s) => {
+        const day = dayKeyOf(s.start_time);
+        const key = perEvent ? `${day}__${s.event_id}` : day;
+        if (!map.has(key)) map.set(key, { day, eventId: s.event_id, shifts: [] });
+        map.get(key).shifts.push(s);
+      });
+      return [...map.values()];
+    }
+
+    function printRoster(shifts) {
+      const names = Object.fromEntries(state.helpers.map((h) => [h.id, h.name]));
+      const rows = [];
+      shifts.forEach((s) => {
+        const assigned = state.assignments.filter((a) => a.shift_id === s.id && names[a.helper_id]);
+        const base = { shift: s.name, loc: s.location || 'Ohne Ort', time: `${formatTimeDE(s.start_time)}–${formatTimeDE(s.end_time)}`, start: new Date(s.start_time).getTime() };
+        assigned.forEach((a) => rows.push({ ...base, name: names[a.helper_id], status: a.confirmed ? 'Bestätigt' : 'Offen' }));
+        const free = (Number(s.needed_helpers) || 1) - assigned.length;
+        if (free > 0) rows.push({ ...base, name: '', status: `${free} ${free === 1 ? 'Platz' : 'Plätze'} frei` });
+      });
+      // Nach Startzeit aufsteigend, bei gleicher Zeit nach Name
+      rows.sort((a, b) => a.start - b.start || (!a.name - !b.name) || a.name.localeCompare(b.name, 'de'));
+      const cells = (list, tag) => list.map((c) => `<${tag}>${escapeHtml(c)}</${tag}>`).join('');
+      return `<table class="g-roster"><thead><tr>${cells(['Name', 'Schicht', 'Ort', 'Zeit', 'Status'], 'th')}</tr></thead>
+        <tbody>${rows.map((r) => `<tr>${cells([r.name || '—', r.shift, r.loc, r.time, r.status], 'td')}</tr>`).join('')}</tbody></table>`;
+    }
+
     function renderGantt() {
       const container = $('gantt-container');
       if (!container) return;
 
-      const filteredShifts = state.shifts.filter((s) => state.ganttFilter === 'all' || s.event_id === state.ganttFilter);
-      if (filteredShifts.length === 0) {
-        container.innerHTML = `<p class="text-sm text-slate-500 py-4">Keine Schichten für die aktuelle Auswahl vorhanden.</p>`;
+      const shifts = state.shifts.filter((s) => state.ganttFilter === 'all' || s.event_id === state.ganttFilter);
+      if (shifts.length === 0) {
+        container.innerHTML = `<p class="text-sm text-slate-500 py-4">Noch keine Schichten in dieser Auswahl. Legen Sie unter „Veranstaltungen &amp; Schichten“ eine an.</p>`;
         return;
       }
-
       const eventMap = Object.fromEntries(state.events.map((e) => [e.id, e]));
-      if (state.ganttMode === 'days') {
-        renderGanttDays(container, filteredShifts, eventMap);
-        return;
-      }
+      const HOUR = 3600000;
 
-      const minMs = Math.min(...filteredShifts.map((s) => new Date(s.start_time).getTime()));
-      const maxMs = Math.max(...filteredShifts.map((s) => new Date(s.end_time).getTime()));
-      const rangeStart = new Date(minMs);
-      rangeStart.setMinutes(0, 0, 0);
-      const rangeEnd = new Date(maxMs);
-      if (rangeEnd.getTime() <= rangeStart.getTime()) rangeEnd.setHours(rangeEnd.getHours() + 1);
-      const totalSpanMs = Math.max(3600000, rangeEnd.getTime() - rangeStart.getTime());
-
-      // Gruppierung nach Veranstaltung + Ort
-      const groups = new Map();
-      filteredShifts.forEach((s) => {
-        const ev = eventMap[s.event_id];
-        const loc = (s.location || 'Ohne Ort').trim();
-        const key = `${s.event_id}__${loc.toLowerCase()}`;
-        if (!groups.has(key)) groups.set(key, { eventTitle: ev?.title || 'Veranstaltung', location: loc, shifts: [] });
-        groups.get(key).shifts.push(s);
-      });
-
-      const ticks = [];
-      const cur = new Date(rangeStart);
-      while (cur.getTime() <= rangeEnd.getTime() && ticks.length < 16) {
-        const pct = ((cur.getTime() - rangeStart.getTime()) / totalSpanMs) * 100;
-        ticks.push({ pct, label: `${cur.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })} ${String(cur.getHours()).padStart(2, '0')}:00` });
-        cur.setHours(cur.getHours() + Math.max(1, Math.ceil((totalSpanMs / 3600000) / 8)));
-      }
-
-      let rowsHtml = '';
-      groups.forEach((g) => {
-        const lanes = packLanes(g.shifts);
-        lanes.forEach((lane, idx) => {
-          const barsHtml = lane.map((s) => {
-            const st = getShiftStatus(s);
-            const left = ((new Date(s.start_time).getTime() - rangeStart.getTime()) / totalSpanMs) * 100;
-            const width = Math.max(2, ((new Date(s.end_time).getTime() - new Date(s.start_time).getTime()) / totalSpanMs) * 100);
-            const title = `${s.name} (${g.location}) · ${formatDateTimeDE(s.start_time)}–${formatTimeDE(s.end_time)} · ${st.count}/${st.needed}`;
-            return `<div title="${escapeHtml(title)}" class="absolute top-1.5 h-8 rounded-lg border px-2 flex items-center text-xs font-semibold truncate ${st.barClass}" style="left:${left}%;width:${width}%;">${escapeHtml(s.name)} (${st.count}/${st.needed})</div>`;
-          }).join('');
-          rowsHtml += `
-            <div class="grid grid-cols-12 border-t border-slate-200 items-center">
-              <div class="col-span-4 sm:col-span-3 px-3 py-2 text-xs">
-                <div class="font-semibold text-slate-900 truncate">${escapeHtml(g.eventTitle)}</div>
-                <div class="text-slate-500 truncate">${escapeHtml(g.location)}${idx > 0 ? ` (Spur ${idx + 1})` : ''}</div>
-              </div>
-              <div class="col-span-8 sm:col-span-9 relative h-11 bg-slate-50/70">${barsHtml}</div>
-            </div>`;
-        });
-      });
-
-      container.innerHTML = `
-        <div class="gantt-scroll overflow-x-auto border border-slate-200 rounded-2xl bg-white">
-          <div class="gantt-inner min-w-[700px]">
-            <div class="grid grid-cols-12 bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500">
-              <div class="col-span-4 sm:col-span-3 px-3 py-2">Veranstaltung &amp; Ort</div>
-              <div class="col-span-8 sm:col-span-9 relative h-8">
-                ${ticks.map((t) => `<span class="absolute top-2 -translate-x-1/2 whitespace-nowrap" style="left:${t.pct}%;">${escapeHtml(t.label)}</span>`).join('')}
-              </div>
+      const compact = state.ganttMode === 'days';
+      container.innerHTML = groupByDay(shifts, !compact).map((block, i, all) => {
+        const newDay = i > 0 && all[i - 1].day !== block.day ? ' g-newday' : '';
+        const stats = block.shifts.map(getShiftStatus);
+        const needed = stats.reduce((n, st) => n + st.needed, 0);
+        const filled = stats.reduce((n, st) => n + Math.min(st.count, st.needed), 0);
+        const missing = needed - filled;
+        const first = new Date(Math.min(...block.shifts.map((s) => new Date(s.start_time))));
+        const last = new Date(Math.max(...block.shifts.map((s) => new Date(s.end_time))));
+        const badge = missing > 0
+          ? `<span class="g-sum status-open">${missing} ${missing === 1 ? 'Platz' : 'Plätze'} frei</span>`
+          : `<span class="g-sum status-full-confirmed">Voll besetzt</span>`;
+        const head = `
+          <div class="g-head">
+            <div>
+              <div class="font-bold">${escapeHtml(formatDateDE(block.day))}</div>
+              <div class="text-xs text-slate-500">${escapeHtml([...new Set(block.shifts.map((s) => eventMap[s.event_id]?.title || 'Veranstaltung'))].join(', '))}, ${formatTimeDE(first)}–${formatTimeDE(last)} Uhr</div>
             </div>
-            ${rowsHtml}
-          </div>
-        </div>`;
-    }
+            ${badge}
+          </div>`;
 
-    function renderGanttDays(container, shifts, eventMap) {
-      const byDay = new Map();
-      shifts.forEach((s) => {
-        const d = new Date(s.start_time);
-        const dayKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        if (!byDay.has(dayKey)) byDay.set(dayKey, []);
-        byDay.get(dayKey).push(s);
-      });
+        // Achse: 1 Std vor der ersten bis 1 Std nach der letzten Schicht (volle Stunden)
+        const start = new Date(first);
+        start.setMinutes(0, 0, 0);
+        start.setHours(start.getHours() - 1);
+        const end = new Date(last);
+        if (end.getMinutes() || end.getSeconds()) end.setHours(end.getHours() + 1, 0, 0, 0);
+        end.setHours(end.getHours() + 1);
+        const hours = Math.round((end - start) / HOUR);
+        const span = hours * HOUR;
+        const rowH = compact ? 34 : 54;
+        const every = hours > 30 ? 4 : hours > 14 ? 2 : 1;
+        const step = `--step:${(every / hours) * 100}%`;
 
-      const html = [...byDay.entries()].sort().map(([dayKey, dayShifts]) => {
-        const dayStartMs = new Date(`${dayKey}T00:00:00`).getTime();
-        const maxEndMs = Math.max(...dayShifts.map((s) => new Date(s.end_time).getTime()));
-        const totalHours = Math.max(24, Math.ceil((maxEndMs - dayStartMs) / 3600000));
-        const totalSpanMs = totalHours * 3600000;
-
-        const locGroups = new Map();
-        dayShifts.forEach((s) => {
-          const ev = eventMap[s.event_id];
-          const loc = (s.location || 'Ohne Ort').trim();
-          const key = `${s.event_id}__${loc.toLowerCase()}`;
-          if (!locGroups.has(key)) locGroups.set(key, { eventTitle: ev?.title || '', location: loc, shifts: [] });
-          locGroups.get(key).shifts.push(s);
-        });
-
-        let rows = '';
-        locGroups.forEach((g) => {
-          packLanes(g.shifts).forEach((lane) => {
-            const bars = lane.map((s) => {
-              const st = getShiftStatus(s);
-              const left = ((new Date(s.start_time).getTime() - dayStartMs) / totalSpanMs) * 100;
-              const width = Math.max(3, ((new Date(s.end_time).getTime() - new Date(s.start_time).getTime()) / totalSpanMs) * 100);
-              return `<div title="${escapeHtml(`${s.name}: ${formatTimeDE(s.start_time)}–${formatTimeDE(s.end_time)}`)}" class="absolute top-1.5 h-8 rounded-lg border px-2 flex items-center text-[11px] font-semibold truncate ${st.barClass}" style="left:${left}%;width:${width}%;">${escapeHtml(s.name)} (${escapeHtml(formatTimeDE(s.start_time))}–${escapeHtml(formatTimeDE(s.end_time))})</div>`;
-            }).join('');
-            rows += `
-              <div class="grid grid-cols-12 border-t border-slate-200 items-center">
-                <div class="col-span-4 sm:col-span-3 px-3 py-2 text-xs">
-                  <div class="font-semibold text-slate-900 truncate">${escapeHtml(g.location)}</div>
-                  <div class="text-slate-500 truncate">${escapeHtml(g.eventTitle)}</div>
-                </div>
-                <div class="col-span-8 sm:col-span-9 relative h-11 bg-slate-50/70">${bars}</div>
-              </div>`;
-          });
-        });
-
-        const hourLabels = [];
-        for (let h = 0; h <= totalHours; h += 6) {
-          const pct = (h / totalHours) * 100;
-          const lbl = h >= 24 ? `${String(h - 24).padStart(2, '0')}:00 (+1)` : `${String(h).padStart(2, '0')}:00`;
-          hourLabels.push(`<span class="absolute top-1.5 -translate-x-1/2 whitespace-nowrap" style="left:${pct}%;">${lbl}</span>`);
+        let ticks = '';
+        for (let h = 0; h < hours; h += every) {
+          const t = new Date(start.getTime() + h * HOUR);
+          const nextDay = dayKeyOf(t) !== block.day;
+          ticks += `<span class="g-tick" style="left:${(h / hours) * 100}%">${formatTimeDE(t)}${nextDay ? '<sup>+1</sup>' : ''}</span>`;
         }
 
-        return `
-          <div class="border border-slate-200 rounded-2xl bg-white overflow-hidden gantt-scroll">
-            <div class="gantt-inner min-w-[680px]">
-              <div class="grid grid-cols-12 bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-600">
-                <div class="col-span-4 sm:col-span-3 px-3 py-2">${escapeHtml(formatDateDE(dayKey))}</div>
-                <div class="col-span-8 sm:col-span-9 relative h-7">${hourLabels.join('')}</div>
-              </div>
+        const stations = new Map();
+        block.shifts.forEach((s) => {
+          const loc = (s.location || 'Ohne Ort').trim();
+          const key = loc.toLowerCase();
+          if (!stations.has(key)) stations.set(key, { loc, shifts: [] });
+          stations.get(key).shifts.push(s);
+        });
+
+        const rows = [...stations.values()].sort((a, b) => a.loc.localeCompare(b.loc, 'de')).map((station) => {
+          const lanes = packLanes(station.shifts);
+          const bars = lanes.map((lane, i) => lane.map((s) => {
+            const st = getShiftStatus(s);
+            const left = ((new Date(s.start_time) - start) / span) * 100;
+            const width = ((new Date(s.end_time) - new Date(s.start_time)) / span) * 100;
+            const time = `${formatTimeDE(s.start_time)}–${formatTimeDE(s.end_time)}`;
+            const info = `${s.name}, ${station.loc}, ${time} Uhr, ${st.count}/${st.needed} besetzt, ${st.confirmedCount} bestätigt`;
+            return `<button type="button" data-gantt-shift="${escapeHtml(s.id)}" title="${escapeHtml(info)}" aria-label="${escapeHtml(info)}" class="g-bar ${st.barClass}" style="left:${left}%;width:${width}%;top:${(compact ? 4 : 6) + i * rowH}px"><b>${escapeHtml(s.name)}</b><span>${time}, ${st.count}/${st.needed} Helfer</span></button>`;
+          }).join('')).join('');
+          return `<div class="g-row"><div class="g-label">${escapeHtml(station.loc)}</div><div class="g-track" style="${step};height:${lanes.length * rowH + (compact ? 4 : 6)}px">${bars}</div></div>`;
+        }).join('');
+
+        return `<div class="g-day${compact ? ' g-compact' : ''}${newDay}">${head}
+          <div class="g-scroll">
+            <div class="gantt-inner" style="min-width:${compact ? 100 + hours * 44 : 132 + Math.max(520, hours * 70)}px">
+              <div class="g-row"><div class="g-label">Station</div><div class="g-track" style="${step};height:32px">${ticks}</div></div>
               ${rows}
             </div>
-          </div>`;
+          </div>${printRoster(block.shifts)}</div>`;
       }).join('');
 
-      container.innerHTML = html;
+      container.querySelectorAll('[data-gantt-shift]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const sh = state.shifts.find((s) => s.id === btn.dataset.ganttShift);
+          if (!sh) return;
+          state.selectedEventId = sh.event_id;
+          state.openShiftIds.add(sh.id);
+          state.locFilter = 'all';
+          setActiveTab('events');
+          document.querySelector(`[data-shift-details="${CSS.escape(sh.id)}"]`)?.scrollIntoView({ block: 'center' });
+        });
+      });
     }
 
     async function createEvent(payload, templateEventId) {
