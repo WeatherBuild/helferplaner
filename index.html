@@ -6,66 +6,304 @@
   <title>Vereins-Helferplaner</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
-    tailwind.config = { theme: { extend: { colors: { blue: {
-      50:'#f9f0f6',100:'#f2e0ed',200:'#e4c1db',300:'#d197c1',500:'#a04d87',600:'#863a6f',700:'#6d2e5a',900:'#401b35'
-    } } } } };
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            blue: {
+              50: '#eef7f8',
+              100: '#d7ecee',
+              200: '#b1d8dd',
+              300: '#7ebcc4',
+              500: '#2d828c',
+              600: '#1f6b75',
+              700: '#17545c',
+              900: '#0d3136'
+            }
+          }
+        }
+      }
+    };
   </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    :root{--ink:#2b2230;--line:#e9e3ea;--ok:#a9dcc3;--wait:#f6dc8c;--open:#f5b7a6}
-    body{font-family:Figtree,system-ui,sans-serif;background:#f8f6f8;color:var(--ink)}
-    h1,h2,h3{letter-spacing:-.015em}
-    header{background:#fff!important;border-top:4px solid #863a6f;border-color:#863a6f var(--line) var(--line)!important}
-    main section.shadow-sm,#auth-view>div{border-color:var(--line);box-shadow:0 8px 24px -18px rgba(43,34,48,.3)}
-    input,select,textarea{background:#fff}
-    :focus-visible{outline:2px solid #863a6f;outline-offset:2px}
-    nav[role=tablist]{background:#efe9ef;padding:4px;border-radius:16px;width:fit-content;max-width:100%}
-    nav[role=tablist] button{border-color:transparent}
-    nav[role=tablist] button[aria-selected=false]{background:transparent}
-    .bg-amber-500{background:#fbe7b0!important;color:#5c4208!important}
-    .status-full-confirmed{background:#d5f1e4;color:#0f6043;border-color:#9fdcc2}
-    .status-full-unconfirmed{background:#fdf0cc;color:#73520a;border-color:#f2d582}
-    .status-open{background:#fde3db;color:#a03314;border-color:#f7bcab}
+    :root {
+      --ink: #1e2a2d;
+      --line: #dbe5e7;
+      --ok: #a9dcc3;
+      --wait: #f6dc8c;
+      --open: #f5b7a6;
+      --surface: #ffffff;
+      --surface-alt: #f4f8f8;
+    }
+
+    body {
+      font-family: Figtree, system-ui, sans-serif;
+      background: var(--surface-alt);
+      color: var(--ink);
+    }
+
+    h1, h2, h3 { letter-spacing: -0.015em; }
+
+    header {
+      background: #ffffff;
+      border-top: 4px solid #1f6b75;
+      border-bottom: 1px solid var(--line);
+    }
+
+    main section.shadow-sm,
+    #auth-view > div {
+      border-color: var(--line);
+      box-shadow: 0 8px 24px -18px rgba(13, 49, 54, 0.28);
+    }
+
+    input, select, textarea { background: #ffffff; }
+    :focus-visible { outline: 2px solid #1f6b75; outline-offset: 2px; }
+
+    nav[role=tablist] {
+      background: #e3ecee;
+      padding: 4px;
+      border-radius: 16px;
+      width: fit-content;
+      max-width: 100%;
+    }
+    nav[role=tablist] button { border-color: transparent; }
+    nav[role=tablist] button[aria-selected=false] { background: transparent; }
+
+    .bg-amber-500 { background: #fbe7b0 !important; color: #5c4208 !important; }
+    .status-full-confirmed { background: #d5f1e4; color: #0f6043; border-color: #9fdcc2; }
+    .status-full-unconfirmed { background: #fdf0cc; color: #73520a; border-color: #f2d582; }
+    .status-open { background: #fde3db; color: #a03314; border-color: #f7bcab; }
 
     /* Gantt */
-    .bar-full-confirmed{background:var(--ok);color:#0d3f2b}
-    .bar-full-unconfirmed{background:var(--wait);color:#3d2c02}
-    .bar-open{background:var(--open);color:#5a1a0b}
-    .g-day{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#fff}
-    .g-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
-    .g-scroll{overflow-x:auto}
-    .g-row{display:flex;border-top:1px solid var(--line)}
-    .g-row:first-child{border-top:0;background:#f7f8fc}
-    .g-label{width:132px;flex:none;position:sticky;left:0;z-index:2;background:inherit;background-color:#fff;border-right:1px solid var(--line);padding:10px 14px;font-weight:700;font-size:13px;display:flex;align-items:center;overflow-wrap:anywhere}
-    .g-track{position:relative;flex:1;background-image:linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:var(--step) 100%}
-    .g-tick{position:absolute;top:8px;font-size:12px;color:#6f6375;padding-left:5px;font-variant-numeric:tabular-nums}
-    .g-bar{position:absolute;height:48px;border:2px solid #fff;border-radius:10px;padding:5px 9px;text-align:left;overflow:hidden;white-space:nowrap;cursor:pointer;line-height:1.25}
-    .g-bar:hover{filter:brightness(.95)}
-    .g-compact .g-bar{height:30px;padding:3px 7px}
-    .g-compact .g-bar span{display:none}
-    .g-compact .g-label{width:100px;padding:6px 10px;font-size:12px}
-    .g-bar b,.g-bar span{display:block;overflow:hidden;text-overflow:ellipsis;font-size:12px}
-    .g-bar b{font-size:13px}
-    .g-sum{font-size:12px;font-weight:700;border-radius:99px;padding:4px 10px;border:1px solid}
-    .g-meter{height:8px;border-radius:99px;background:#efe9ef;overflow:hidden;flex:1;min-width:120px}
-    .g-meter i{display:block;height:100%;background:var(--ok)}
+    .bar-full-confirmed { background: var(--ok); color: #0d3f2b; }
+    .bar-full-unconfirmed { background: var(--wait); color: #3d2c02; }
+    .bar-open { background: var(--open); color: #5a1a0b; }
+
+    .g-day {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      overflow: hidden;
+      background: #ffffff;
+    }
+    .g-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: center;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--line);
+    }
+    .g-scroll { overflow-x: auto; }
+    .g-row { display: flex; border-top: 1px solid var(--line); }
+    .g-row:first-child { border-top: 0; background: #f2f7f7; }
+    .g-label {
+      width: 132px;
+      flex: none;
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      background-color: #ffffff;
+      border-right: 1px solid var(--line);
+      padding: 10px 14px;
+      font-weight: 700;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      overflow-wrap: anywhere;
+    }
+    .g-row:first-child .g-label { background-color: #f2f7f7; }
+    .g-track {
+      position: relative;
+      flex: 1;
+      background-image: linear-gradient(90deg, var(--line) 1px, transparent 1px);
+      background-size: var(--step) 100%;
+    }
+    .g-tick {
+      position: absolute;
+      top: 8px;
+      font-size: 12px;
+      color: #53696e;
+      padding-left: 5px;
+      font-variant-numeric: tabular-nums;
+    }
+    .g-bar {
+      position: absolute;
+      height: 48px;
+      border: 2px solid #ffffff;
+      border-radius: 10px;
+      padding: 5px 9px;
+      text-align: left;
+      overflow: hidden;
+      white-space: nowrap;
+      cursor: pointer;
+      line-height: 1.25;
+    }
+    .g-bar:hover { filter: brightness(0.95); }
+    .g-compact .g-bar { height: 30px; padding: 3px 7px; }
+    .g-compact .g-bar span { display: none; }
+    .g-compact .g-label { width: 100px; padding: 6px 10px; font-size: 12px; }
+    .g-bar b, .g-bar span {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-size: 12px;
+    }
+    .g-bar b { font-size: 13px; }
+    .g-sum {
+      font-size: 12px;
+      font-weight: 700;
+      border-radius: 99px;
+      padding: 4px 10px;
+      border: 1px solid;
+    }
+    .g-meter {
+      height: 8px;
+      border-radius: 99px;
+      background: #e3ecee;
+      overflow: hidden;
+      flex: 1;
+      min-width: 120px;
+    }
+    .g-meter i { display: block; height: 100%; background: var(--ok); }
+
+    /* Dunkles Design (Petrol) */
+    html.dark {
+      --ink: #ecf3f4;
+      --line: #2b3f43;
+      --ok: #1f6f50;
+      --wait: #7c6218;
+      --open: #8c3f2e;
+      --surface: #182326;
+      --surface-alt: #10181a;
+      color-scheme: dark;
+    }
+    html.dark body {
+      background: #10181a !important;
+      color: var(--ink) !important;
+    }
+    html.dark header {
+      background: #182326 !important;
+      border-top-color: #2d828c !important;
+      border-bottom-color: var(--line) !important;
+    }
+    html.dark footer {
+      background: #182326 !important;
+      border-top-color: var(--line) !important;
+    }
+    html.dark .bg-white,
+    html.dark .bg-slate-50,
+    html.dark .bg-slate-100 {
+      background-color: #182326 !important;
+    }
+    html.dark .bg-slate-50\/70 {
+      background-color: #141e21 !important;
+    }
+    html.dark button.bg-white:hover,
+    html.dark a.bg-white:hover,
+    html.dark summary.bg-white:hover,
+    html.dark .hover\:bg-slate-50:hover,
+    html.dark .hover\:bg-slate-100:hover {
+      background-color: #203034 !important;
+    }
+    html.dark .text-slate-900,
+    html.dark .text-slate-800 {
+      color: #ecf3f4 !important;
+    }
+    html.dark .text-slate-700,
+    html.dark .text-slate-600 {
+      color: #c2d4d8 !important;
+    }
+    html.dark .text-slate-500 {
+      color: #8ea7ad !important;
+    }
+    html.dark .border-slate-200,
+    html.dark .border-slate-300 {
+      border-color: var(--line) !important;
+    }
+    html.dark input,
+    html.dark select,
+    html.dark textarea {
+      background: #131c1f !important;
+      color: #ecf3f4 !important;
+      border-color: #364e54 !important;
+    }
+    html.dark nav[role=tablist] {
+      background: #1e2d31 !important;
+    }
+    html.dark nav[role=tablist] button[aria-selected=false] {
+      background: transparent !important;
+      color: #c2d4d8 !important;
+    }
+    html.dark .g-day { background: #182326 !important; }
+    html.dark .g-row:first-child,
+    html.dark .g-row:first-child .g-label { background-color: #1e2c30 !important; }
+    html.dark .g-label { background-color: #182326 !important; }
+    html.dark .g-tick { color: #9ab3b8 !important; }
+    html.dark .g-bar { border-color: #182326 !important; }
+    html.dark .bar-full-confirmed { color: #e6fff3 !important; }
+    html.dark .bar-full-unconfirmed { color: #fff7dc !important; }
+    html.dark .bar-open { color: #ffeae4 !important; }
+    html.dark .status-full-confirmed {
+      background: #184e39 !important;
+      color: #c9f7e2 !important;
+      border-color: #2b7a5b !important;
+    }
+    html.dark .status-full-unconfirmed {
+      background: #574512 !important;
+      color: #fde9a9 !important;
+      border-color: #82671d !important;
+    }
+    html.dark .status-open {
+      background: #5c261b !important;
+      color: #ffd3c7 !important;
+      border-color: #8a3d2d !important;
+    }
+    html.dark .bg-blue-50 {
+      background-color: #1a3a40 !important;
+      color: #c4eaee !important;
+      border-color: #2d626b !important;
+    }
+    html.dark .bg-amber-50 {
+      background-color: #3d3116 !important;
+      color: #f7e3a6 !important;
+      border-color: #6a5321 !important;
+    }
+    html.dark .bg-red-50 {
+      background-color: #442126 !important;
+      color: #fecdd3 !important;
+      border-color: #72313b !important;
+    }
+    html.dark .g-meter { background: #26373b !important; }
 
     .g-roster { display: none; }
-    @media print {
-      body { display: block !important; min-height: 0 !important; }
-      .g-newday { break-before: page; }
-      .g-roster { display: table; width: 100%; border-collapse: collapse; font-size: 11px; }
-      .g-roster th, .g-roster td { text-align: left; padding: 4px 8px; border-top: 1px solid #ccc; }
-      .g-roster tr { break-inside: avoid; }
 
+    @media print {
+      html.dark, html.dark body {
+        --ink: #0f172a;
+        --line: #e2e8f0;
+        --ok: #a9dcc3;
+        --wait: #f6dc8c;
+        --open: #f5b7a6;
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
       body {
+        display: block !important;
+        min-height: 0 !important;
         background: #ffffff !important;
         color: #0f172a !important;
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
       }
+      .g-newday { break-before: page; }
+      .g-roster { display: table; width: 100%; border-collapse: collapse; font-size: 11px; }
+      .g-roster th, .g-roster td { text-align: left; padding: 4px 8px; border-top: 1px solid #ccc; }
+      .g-roster tr { break-inside: avoid; }
       header,
       footer,
       #toast,
@@ -79,39 +317,18 @@
       .no-print {
         display: none !important;
       }
-      main {
-        max-width: 100% !important;
-        padding: 0 !important;
-      }
+      main { max-width: 100% !important; padding: 0 !important; }
       body.print-shifts #tab-gantt,
       body.print-shifts #tab-helpers,
-      body.print-shifts #events-sidebar {
-        display: none !important;
-      }
-      body.print-shifts #event-detail-col {
-        grid-column: span 12 / span 12 !important;
-        width: 100% !important;
-      }
-      body.print-shifts details[data-shift-details] > div {
-        display: block !important;
-      }
+      body.print-shifts #events-sidebar { display: none !important; }
+      body.print-shifts #event-detail-col { grid-column: span 12 / span 12 !important; width: 100% !important; }
+      body.print-shifts details[data-shift-details] > div { display: block !important; }
       body.print-gantt #tab-events,
-      body.print-gantt #tab-helpers {
-        display: none !important;
-      }
-      body.print-gantt #tab-gantt {
-        display: block !important;
-      }
-      .gantt-scroll {
-        overflow: visible !important;
-      }
-      .gantt-inner {
-        min-width: 0 !important;
-        width: 100% !important;
-      }
+      body.print-gantt #tab-helpers { display: none !important; }
+      body.print-gantt #tab-gantt { display: block !important; }
+      .gantt-scroll, .g-scroll { overflow: visible !important; break-inside: avoid; }
+      .gantt-inner { min-width: 0 !important; width: 100% !important; }
       .g-day { overflow: visible; }
-      .g-scroll { break-inside: avoid; }
-      .g-scroll { overflow: visible !important; }
       .g-bar, .g-meter i { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     }
   </style>
@@ -119,7 +336,7 @@
 <body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
 
   <!-- Kopfzeile -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+  <header class="sticky top-0 z-20">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
         <div class="w-9 h-9 rounded-xl bg-blue-600 text-white font-bold text-sm flex items-center justify-center shadow-sm">
@@ -131,20 +348,26 @@
         </div>
       </div>
 
-      <div id="header-actions" class="hidden flex items-center gap-2 flex-wrap">
-        <button id="btn-print-shifts" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition cursor-pointer">
-          Schichten drucken
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="btn-theme-toggle" type="button" title="Hell/Dunkel-Design umschalten" aria-label="Hell/Dunkel-Design umschalten" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition cursor-pointer no-print">
+          Dunkel
         </button>
-        <button id="btn-print-gantt" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition cursor-pointer">
-          Gantt drucken
-        </button>
-        <span id="mode-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">
-          Supabase
-        </span>
-        <span id="header-user-email" class="text-sm text-slate-600 font-medium hidden sm:inline"></span>
-        <button id="btn-logout" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition cursor-pointer">
-          Abmelden
-        </button>
+
+        <div id="header-actions" class="hidden flex items-center gap-2 flex-wrap">
+          <button id="btn-print-shifts" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition cursor-pointer">
+            Schichten drucken
+          </button>
+          <button id="btn-print-gantt" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition cursor-pointer">
+            Gantt drucken
+          </button>
+          <span id="mode-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">
+            Supabase
+          </span>
+          <span id="header-user-email" class="text-sm text-slate-600 font-medium hidden sm:inline"></span>
+          <button id="btn-logout" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition cursor-pointer">
+            Abmelden
+          </button>
+        </div>
       </div>
     </div>
   </header>
@@ -272,6 +495,9 @@
                 <p id="detail-notes" class="text-sm text-slate-600 mt-2 whitespace-pre-line"></p>
               </div>
               <div class="flex items-center gap-2 no-print">
+                <button id="btn-export-xlsx" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 transition cursor-pointer">
+                  Excel (.xlsx)
+                </button>
                 <button id="btn-edit-event" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition cursor-pointer">
                   Bearbeiten
                 </button>
@@ -349,7 +575,12 @@
           <div class="flex flex-wrap items-center justify-between gap-4">
             <div>
               <h2 class="text-lg font-bold text-slate-900">Einsatzplan</h2>
-              <p class="text-xs text-slate-600 mt-2 flex flex-wrap items-center gap-4"><span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bar-full-confirmed inline-block"></span> Voll und bestätigt</span><span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bar-full-unconfirmed inline-block"></span> Voll, Bestätigung fehlt</span><span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bar-open inline-block"></span> Helfer fehlen</span><span class="no-print">Balken anklicken, um die Schicht zu öffnen</span></p>
+              <p class="text-xs text-slate-600 mt-2 flex flex-wrap items-center gap-4">
+                <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bar-full-confirmed inline-block"></span> Voll und bestätigt</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bar-full-unconfirmed inline-block"></span> Voll, Bestätigung fehlt</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bar-open inline-block"></span> Helfer fehlen</span>
+                <span class="no-print">Balken anklicken, um die Schicht zu öffnen</span>
+              </p>
             </div>
             <div class="flex flex-wrap items-center gap-2 no-print">
               <div class="inline-flex rounded-xl border border-slate-300 bg-slate-100 p-0.5" role="group" aria-label="Gantt-Ansichtsmodus">
@@ -400,7 +631,7 @@
     </section>
   </main>
 
-  <!-- Fußzeile mit Impressum & Datenschutz (immer sichtbar) -->
+  <!-- Fußzeile -->
   <footer class="bg-white border-t border-slate-200 mt-auto no-print">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
       <span>&copy; 2026 Vereins-Helferplaner</span>
@@ -415,7 +646,7 @@
     </div>
   </footer>
 
-  <!-- Modal: Veranstaltung bearbeiten (beim Start garantiert ausgeblendet) -->
+  <!-- Modal: Veranstaltung bearbeiten -->
   <div id="edit-event-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4" style="display: none;">
     <div class="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
       <div class="flex items-center justify-between gap-2">
@@ -449,7 +680,7 @@
     </div>
   </div>
 
-  <!-- Modal: Schicht bearbeiten (beim Start garantiert ausgeblendet) -->
+  <!-- Modal: Schicht bearbeiten -->
   <div id="edit-shift-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4" style="display: none;">
     <div class="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
       <div class="flex items-center justify-between gap-2">
@@ -489,33 +720,7 @@
     </div>
   </div>
 
-  <!-- Modal: Bestätigungs-Link & Antwort prüfen (beim Start garantiert ausgeblendet) -->
-  <div id="confirm-link-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4" style="display: none;">
-    <div class="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
-      <div class="flex items-center justify-between gap-2">
-        <h3 class="text-lg font-bold text-slate-900">Bestätigungs-Link &amp; Rückmeldung</h3>
-        <button id="btn-close-confirm-modal" type="button" class="px-2.5 py-1 rounded-lg text-sm font-semibold text-slate-500 hover:bg-slate-100 cursor-pointer">✕</button>
-      </div>
-      <p id="confirm-modal-meta" class="text-xs text-slate-500"></p>
-      <div>
-        <label for="confirm-link-input" class="block text-xs font-semibold text-slate-700 mb-1">Bestätigungs-Link (im E-Mail-Text enthalten)</label>
-        <div class="flex gap-2">
-          <input id="confirm-link-input" type="text" readonly class="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-mono" />
-          <button id="btn-copy-confirm-link" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-100 cursor-pointer">Kopieren</button>
-        </div>
-      </div>
-      <div class="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1">
-        <p class="font-semibold text-slate-800">Warum kein direkter Schreibzugriff aus der E-Mail ohne Backend?</p>
-        <p>E-Mail-Clients führen kein JavaScript aus. Im <strong>Demo-Modus</strong> können Sie die Helfer-Rückmeldung unten direkt testen. Im <strong>Supabase-Live-Modus</strong> bräuchte ein öffentlicher Klick-Link zusätzlich eine Supabase Edge Function oder ein abgesichertes Token-RPC, damit unauthentifizierte Helfer keine Tabellen direkt ändern können.</p>
-      </div>
-      <div class="flex flex-wrap justify-end gap-2 pt-2">
-        <button id="btn-cancel-confirm-modal" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-100 cursor-pointer">Schließen</button>
-        <button id="btn-simulate-confirm" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-700 hover:bg-emerald-800 text-white cursor-pointer">Helfer-Bestätigung simulieren</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal: Impressum (beim Start garantiert ausgeblendet) -->
+  <!-- Modal: Impressum -->
   <div id="impressum-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4" style="display: none;">
     <div class="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
       <div class="flex items-center justify-between gap-2">
@@ -533,7 +738,7 @@
         </div>
         <div>
           <p class="font-semibold text-slate-900">Kontakt</p>
-          <p>            
+          <p>
             E-Mail: <a href="mailto:weatherbuildadmin@gmail.com" class="text-blue-700 hover:underline">weatherbuildadmin@gmail.com</a>
           </p>
         </div>
@@ -544,9 +749,6 @@
             Am Bürgelgrund 4, 35321 Laubach
           </p>
         </div>
-        <p class="text-xs text-slate-500 pt-2 border-t border-slate-200">
-          
-        </p>
       </div>
       <div class="flex justify-end pt-1">
         <button id="btn-cancel-impressum-modal" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white cursor-pointer">Schließen</button>
@@ -554,7 +756,7 @@
     </div>
   </div>
 
-  <!-- Modal: Datenschutz / DSGVO (beim Start garantiert ausgeblendet) -->
+  <!-- Modal: Datenschutz / DSGVO -->
   <div id="privacy-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4" style="display: none;">
     <div class="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 shadow-xl space-y-4">
       <div class="flex items-center justify-between gap-2">
@@ -575,14 +777,13 @@
             Diese Anwendung dient ausschließlich der Organisation von Veranstaltungen, Schichten und Helfereinsätzen.
             Verarbeitet werden Anmeldedaten der Planer (E-Mail-Adresse, Passwort-Hash über Supabase Auth) sowie Daten der Helfer-Stammliste
             (Name, E-Mail-Adresse, optional Telefonnummer) und deren Schichtzuweisungen inklusive Bestätigungsstatus.
-            Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Erfüllung vereinsinterner Aufgaben/Vereinbarungen) bzw. Art. 6 Abs. 1 lit. f DSGVO
-            (berechtigtes Interesse an einer effizienten Veranstaltungsplanung).
+            Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO bzw. Art. 6 Abs. 1 lit. f DSGVO.
           </p>
         </div>
         <div>
           <p class="font-semibold text-slate-900">3. Speicherung &amp; Hosting (Supabase / Demo-Modus)</p>
           <p>
-            Im <strong>Live-Modus</strong> werden die Daten bei <strong>Supabase</strong> (Datenbank- und Authentifizierungsdienst) gespeichert.
+            Im <strong>Live-Modus</strong> werden die Daten bei <strong>Supabase</strong> gespeichert.
             Durch Mandantentrennung (Row Level Security / <code>owner_id</code>) hat jeder Planer-Account ausschließlich Zugriff auf seine eigenen Einträge.
             Im <strong>Demo-Modus</strong> erfolgt keine Übertragung an einen Server; Daten werden ausschließlich lokal im Browser (<code>localStorage</code>) abgelegt.
           </p>
@@ -591,7 +792,7 @@
           <p class="font-semibold text-slate-900">4. E-Mail-Versand &amp; Kalenderexport (.ics)</p>
           <p>
             Der Versand von Schichtinformationen erfolgt über Ihr lokales E-Mail-Programm (<code>mailto:</code>).
-            Bei Sammel-Mails werden die Adressen im <strong>BCC-Feld</strong> übergeben, sodass andere Helfer die Adressen nicht einsehen können.
+            Bei Sammel-Mails werden die Adressen im <strong>BCC-Feld</strong> übergeben.
             Die <code>.ics</code>-Kalenderdatei wird vollständig lokal in Ihrem Browser erzeugt.
           </p>
         </div>
@@ -603,9 +804,6 @@
             Zudem besteht ein Beschwerderecht bei der zuständigen Datenschutzaufsichtsbehörde.
           </p>
         </div>
-        <p class="text-xs text-slate-500 pt-2 border-t border-slate-200">
-          
-        </p>
       </div>
       <div class="flex justify-end pt-1">
         <button id="btn-cancel-privacy-modal" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white cursor-pointer">Schließen</button>
@@ -617,13 +815,14 @@
     const SUPABASE_URL = 'https://bhremrffcfwycicsmrcd.supabase.co';
     const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_B4vcQpBYrveMTttfQDpHqg_bYICAKxh';
     const DEMO_STORAGE_KEY = 'vereins_helferplaner_demo_v2';
+    const THEME_STORAGE_KEY = 'vereins_helferplaner_theme_v1';
 
     const state = {
-      mode: 'supabase', // 'supabase' | 'demo'
+      mode: 'supabase',
       supabase: null,
       user: null,
       activeTab: 'events',
-      ganttMode: 'shifts', // 'shifts' | 'days'
+      ganttMode: 'shifts',
       ganttFilter: 'all',
       locFilter: 'all',
       selectedEventId: null,
@@ -637,6 +836,38 @@
     };
 
     const $ = (id) => document.getElementById(id);
+
+    function applyTheme(theme) {
+      const isDark = theme === 'dark';
+      document.documentElement.classList.toggle('dark', isDark);
+      const btn = $('btn-theme-toggle');
+      if (btn) btn.textContent = isDark ? 'Hell' : 'Dunkel';
+      try { localStorage.setItem(THEME_STORAGE_KEY, isDark ? 'dark' : 'light'); } catch (_) {}
+    }
+
+    function initTheme() {
+      let saved = null;
+      try { saved = localStorage.getItem(THEME_STORAGE_KEY); } catch (_) {}
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      applyTheme(saved || (prefersDark ? 'dark' : 'light'));
+    }
+
+    function getHelperShiftConflicts(helperId, targetShift) {
+      const tStart = new Date(targetShift.start_time).getTime();
+      const tEnd = new Date(targetShift.end_time).getTime();
+      if (isNaN(tStart) || isNaN(tEnd)) return [];
+      const assignedShiftIds = new Set(
+        state.assignments
+          .filter((a) => a.helper_id === helperId && a.shift_id !== targetShift.id)
+          .map((a) => a.shift_id)
+      );
+      return state.shifts.filter((s) => {
+        if (!assignedShiftIds.has(s.id)) return false;
+        const sStart = new Date(s.start_time).getTime();
+        const sEnd = new Date(s.end_time).getTime();
+        return sStart < tEnd && sEnd > tStart;
+      });
+    }
 
     function escapeHtml(str) {
       return String(str ?? '')
@@ -1062,6 +1293,117 @@
       URL.revokeObjectURL(url);
     }
 
+    function exportEventToXLSX(eventId) {
+      if (typeof XLSX === 'undefined') {
+        showToast('Excel-Bibliothek konnte nicht geladen werden.');
+        return;
+      }
+      const ev = state.events.find((e) => e.id === eventId);
+      if (!ev) {
+        showToast('Bitte zuerst eine Veranstaltung auswählen.');
+        return;
+      }
+
+      const helperMap = Object.fromEntries(state.helpers.map((h) => [h.id, h]));
+      const evShifts = state.shifts
+        .filter((s) => s.event_id === ev.id)
+        .sort((a, b) => new Date(a.start_time) - new Date(b.start_time));
+
+      const shiftRows = [];
+      const eventHelperCounts = new Map();
+
+      evShifts.forEach((shift) => {
+        const assigns = state.assignments.filter((a) => a.shift_id === shift.id);
+        const needed = Number(shift.needed_helpers) || 1;
+        const confirmedCount = assigns.filter((a) => a.confirmed).length;
+
+        assigns.forEach((a) => {
+          const h = helperMap[a.helper_id];
+          if (h) eventHelperCounts.set(h.id, (eventHelperCounts.get(h.id) || 0) + 1);
+          shiftRows.push({
+            Veranstaltung: ev.title,
+            Datum: formatDateDE(shift.start_time),
+            Schicht: shift.name,
+            'Ort / Station': shift.location || ev.location || '',
+            Beginn: formatTimeDE(shift.start_time),
+            Ende: formatTimeDE(shift.end_time),
+            'Benötigte Helfer': needed,
+            Besetzt: assigns.length,
+            Bestätigt: confirmedCount,
+            Helfer: h ? h.name : '',
+            'E-Mail': h ? h.email : '',
+            Telefon: h ? (h.phone || '') : '',
+            Status: a.confirmed ? 'Bestätigt' : 'Offen'
+          });
+        });
+
+        const openSlots = needed - assigns.length;
+        for (let i = 0; i < openSlots; i++) {
+          shiftRows.push({
+            Veranstaltung: ev.title,
+            Datum: formatDateDE(shift.start_time),
+            Schicht: shift.name,
+            'Ort / Station': shift.location || ev.location || '',
+            Beginn: formatTimeDE(shift.start_time),
+            Ende: formatTimeDE(shift.end_time),
+            'Benötigte Helfer': needed,
+            Besetzt: assigns.length,
+            Bestätigt: confirmedCount,
+            Helfer: '—',
+            'E-Mail': '',
+            Telefon: '',
+            Status: 'Platz frei'
+          });
+        }
+
+        if (assigns.length === 0 && openSlots <= 0) {
+          shiftRows.push({
+            Veranstaltung: ev.title,
+            Datum: formatDateDE(shift.start_time),
+            Schicht: shift.name,
+            'Ort / Station': shift.location || ev.location || '',
+            Beginn: formatTimeDE(shift.start_time),
+            Ende: formatTimeDE(shift.end_time),
+            'Benötigte Helfer': needed,
+            Besetzt: 0,
+            Bestätigt: 0,
+            Helfer: '—',
+            'E-Mail': '',
+            Telefon: '',
+            Status: 'Platz frei'
+          });
+        }
+      });
+
+      const helperRows = [...eventHelperCounts.entries()]
+        .map(([hId, count]) => {
+          const h = helperMap[hId];
+          return {
+            Name: h ? h.name : '',
+            'E-Mail': h ? h.email : '',
+            Telefon: h ? (h.phone || '') : '',
+            'Anzahl Schichten': count
+          };
+        })
+        .sort((a, b) => a.Name.localeCompare(b.Name, 'de'));
+
+      const wb = XLSX.utils.book_new();
+      const wsShifts = XLSX.utils.json_to_sheet(shiftRows.length ? shiftRows : [{ Hinweis: 'Keine Schichten vorhanden' }]);
+      wsShifts['!cols'] = [
+        { wch: 24 }, { wch: 16 }, { wch: 24 }, { wch: 16 }, { wch: 8 }, { wch: 8 },
+        { wch: 16 }, { wch: 9 }, { wch: 10 }, { wch: 22 }, { wch: 26 }, { wch: 16 }, { wch: 12 }
+      ];
+      XLSX.utils.book_append_sheet(wb, wsShifts, 'Schichten & Einsätze');
+
+      const wsHelpers = XLSX.utils.json_to_sheet(helperRows.length ? helperRows : [{ Hinweis: 'Keine Helfer eingeteilt' }]);
+      wsHelpers['!cols'] = [{ wch: 24 }, { wch: 28 }, { wch: 18 }, { wch: 16 }];
+      XLSX.utils.book_append_sheet(wb, wsHelpers, 'Helfer-Übersicht');
+
+      const safeTitle = ev.title.replace(/[^a-zA-Z0-9äöüÄÖÜß_-]+/g, '_');
+      XLSX.writeFile(wb, `Einsatzplan_${safeTitle}.xlsx`);
+      showToast('Excel-Datei (.xlsx) wurde heruntergeladen.');
+    }
+
     function renderEventDetail() {
       const ev = state.events.find((e) => e.id === state.selectedEventId);
       const detail = $('event-detail');
@@ -1122,9 +1464,16 @@
             <div class="p-4 border-t border-slate-200 space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2 no-print">
                 <form data-assign-form="${escapeHtml(shift.id)}" class="flex flex-wrap items-center gap-2">
-                  <select name="helper_id" required class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm">
+                  <select name="helper_id" required class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm max-w-full">
                     <option value="">Helfer auswählen…</option>
-                    ${availableHelpers.map((h) => `<option value="${escapeHtml(h.id)}">${escapeHtml(h.name)}</option>`).join('')}
+                    ${availableHelpers.map((h) => {
+                      const conflicts = getHelperShiftConflicts(h.id, shift);
+                      const hasConflict = conflicts.length > 0;
+                      const label = hasConflict
+                        ? `⚠️ ${h.name} (verplant: ${conflicts[0].name}, ${formatTimeDE(conflicts[0].start_time)}–${formatTimeDE(conflicts[0].end_time)} Uhr)`
+                        : h.name;
+                      return `<option value="${escapeHtml(h.id)}"${hasConflict ? ' style="font-weight:600;color:#9a3412;"' : ''}>${escapeHtml(label)}</option>`;
+                    }).join('')}
                   </select>
                   <button type="submit" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white cursor-pointer">Zuweisen</button>
                 </form>
@@ -1267,7 +1616,6 @@
       return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
     }
 
-    // Ein Block pro Veranstaltung und Tag, jeweils mit eigener Zeitachse
     function groupByDay(shifts, perEvent) {
       const map = new Map();
       [...shifts].sort((a, b) => new Date(a.start_time) - new Date(b.start_time)).forEach((s) => {
@@ -1289,7 +1637,6 @@
         const free = (Number(s.needed_helpers) || 1) - assigned.length;
         if (free > 0) rows.push({ ...base, name: '', status: `${free} ${free === 1 ? 'Platz' : 'Plätze'} frei` });
       });
-      // Nach Startzeit aufsteigend, bei gleicher Zeit nach Name
       rows.sort((a, b) => a.start - b.start || (!a.name - !b.name) || a.name.localeCompare(b.name, 'de'));
       const cells = (list, tag) => list.map((c) => `<${tag}>${escapeHtml(c)}</${tag}>`).join('');
       return `<table class="g-roster"><thead><tr>${cells(['Name', 'Schicht', 'Ort', 'Zeit', 'Status'], 'th')}</tr></thead>
@@ -1329,7 +1676,6 @@
             ${badge}
           </div>`;
 
-        // Achse: 1 Std vor der ersten bis 1 Std nach der letzten Schicht (volle Stunden)
         const start = new Date(first);
         start.setMinutes(0, 0, 0);
         start.setHours(start.getHours() - 1);
@@ -1560,7 +1906,11 @@
     }
 
     document.addEventListener('DOMContentLoaded', async () => {
-      // Supabase-Client initialisieren
+      initTheme();
+      $('btn-theme-toggle')?.addEventListener('click', () => {
+        applyTheme(document.documentElement.classList.contains('dark') ? 'light' : 'dark');
+      });
+
       try {
         if (window.supabase && typeof window.supabase.createClient === 'function') {
           state.supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
@@ -1569,7 +1919,6 @@
         console.error('Supabase Init:', err);
       }
 
-      // Auth-Status überwachen
       if (state.supabase) {
         try {
           const { data } = await state.supabase.auth.getSession();
@@ -1600,7 +1949,6 @@
         setAuthView();
       }
 
-      // Login
       $('auth-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const email = $('auth-email').value.trim();
@@ -1622,7 +1970,6 @@
         await loadAllData();
       });
 
-      // Registrierung
       $('btn-signup').addEventListener('click', async () => {
         const email = $('auth-email').value.trim();
         const password = $('auth-password').value;
@@ -1644,7 +1991,6 @@
         msg.textContent = 'Account angelegt! Sie können sich jetzt anmelden.';
       });
 
-      // Demo starten / zurücksetzen
       $('btn-start-demo').addEventListener('click', async () => {
         state.mode = 'demo';
         state.user = { email: 'demo@verein.de' };
@@ -1659,7 +2005,6 @@
         showToast('Beispieldaten zurückgesetzt.');
       });
 
-      // Abmelden
       $('btn-logout').addEventListener('click', async () => {
         if (state.mode === 'supabase' && state.supabase) {
           await state.supabase.auth.signOut();
@@ -1670,12 +2015,10 @@
         setAuthView();
       });
 
-      // Tabs
       $('tab-btn-events').addEventListener('click', () => setActiveTab('events'));
       $('tab-btn-gantt').addEventListener('click', () => setActiveTab('gantt'));
       $('tab-btn-helpers').addEventListener('click', () => setActiveTab('helpers'));
 
-      // Drucken
       $('btn-print-shifts').addEventListener('click', () => {
         setActiveTab('events');
         printSection('print-shifts');
@@ -1685,7 +2028,6 @@
         printSection('print-gantt');
       });
 
-      // Gantt-Steuerung
       $('gantt-filter').addEventListener('change', (e) => {
         state.ganttFilter = e.target.value;
         renderGantt();
@@ -1703,7 +2045,6 @@
         });
       });
 
-      // Veranstaltung anlegen
       $('event-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const payload = {
@@ -1717,8 +2058,8 @@
         e.target.reset();
       });
 
-      // Veranstaltung bearbeiten / löschen
       $('btn-edit-event').addEventListener('click', openEditEventModal);
+      $('btn-export-xlsx')?.addEventListener('click', () => exportEventToXLSX(state.selectedEventId));
       $('btn-close-event-modal').addEventListener('click', () => closeModal($('edit-event-modal')));
       $('btn-cancel-event-modal').addEventListener('click', () => closeModal($('edit-event-modal')));
       $('edit-event-form').addEventListener('submit', async (e) => {
@@ -1760,7 +2101,6 @@
         await loadAllData();
       });
 
-      // Schicht-Vorlage füllt Formular aus
       $('shift-template').addEventListener('change', (e) => {
         const sh = state.shifts.find((s) => s.id === e.target.value);
         if (!sh) return;
@@ -1771,7 +2111,6 @@
         $('shift-end').value = toLocalInputValue(sh.end_time);
       });
 
-      // Schicht anlegen
       $('shift-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         if (!state.selectedEventId) return;
@@ -1788,7 +2127,6 @@
         e.target.reset();
       });
 
-      // Schicht bearbeiten
       $('btn-close-shift-modal').addEventListener('click', () => closeModal($('edit-shift-modal')));
       $('btn-cancel-shift-modal').addEventListener('click', () => closeModal($('edit-shift-modal')));
       $('edit-shift-form').addEventListener('submit', async (e) => {
@@ -1813,7 +2151,6 @@
         await loadAllData();
       });
 
-      // Helfer anlegen
       $('helper-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const payload = {
@@ -1833,7 +2170,6 @@
         await loadAllData();
       });
 
-      // Impressum & Datenschutz Modals
       const impressumModal = $('impressum-modal');
       const privacyModal = $('privacy-modal');
       $('btn-open-impressum')?.addEventListener('click', () => openModal(impressumModal));
