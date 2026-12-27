@@ -55,7 +55,8 @@
     }
 
     main section.shadow-sm,
-    #auth-view > div {
+    #auth-view > div,
+    #auth-view > div > div {
       border-color: var(--line);
       box-shadow: 0 8px 24px -18px rgba(13, 49, 54, 0.28);
     }
@@ -309,7 +310,7 @@
       #toast,
       #edit-event-modal,
       #edit-shift-modal,
-      #confirm-link-modal,
+      #edit-helper-modal,
       #impressum-modal,
       #privacy-modal,
       #demo-bar,
@@ -344,7 +345,7 @@
         </div>
         <div>
           <h1 class="text-lg font-bold tracking-tight text-slate-900">Vereins-Helferplaner</h1>
-          <p class="text-xs text-slate-500">Planer-Workspace · Schichten, Gantt-Plan &amp; .ics-Export</p>
+          <p class="text-xs text-slate-500">Planer-Workspace · Schichten, Zeit-Diagramm &amp; .ics-Export</p>
         </div>
       </div>
 
@@ -358,7 +359,7 @@
             Schichten drucken
           </button>
           <button id="btn-print-gantt" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition cursor-pointer">
-            Gantt drucken
+            Zeit-Diagramm drucken
           </button>
           <span id="mode-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">
             Supabase
@@ -376,46 +377,90 @@
   <div id="toast" role="status" aria-live="polite" class="hidden fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-xl bg-slate-900 text-white text-sm font-medium shadow-lg"></div>
 
   <!-- Hauptbereich -->
-  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex-1">
+  <main id="app-main" class="max-w-full w-full mx-auto px-4 sm:px-6 py-6 flex-1">
+
+    <!-- Öffentliche Schicht-Bestätigung per Link (z. B. aus WhatsApp) -->
+    <section id="confirm-view" class="hidden max-w-lg mx-auto py-8">
+      <div class="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm text-center space-y-4">
+        <div id="confirm-view-icon" class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-700 font-bold text-xl flex items-center justify-center mx-auto border border-blue-200">
+          …
+        </div>
+        <h2 id="confirm-view-title" class="text-xl font-bold text-slate-900">Schicht wird bestätigt…</h2>
+        <p id="confirm-view-text" class="text-sm text-slate-600 leading-relaxed">
+          Bitte einen kurzen Moment Geduld.
+        </p>
+        <div id="confirm-view-details" class="hidden text-left text-sm bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-1 text-slate-700"></div>
+        <div class="pt-2">
+          <a href="./" class="inline-flex items-center justify-center px-4 py-2 rounded-xl text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition">
+            Zur Planer-Anmeldung
+          </a>
+        </div>
+      </div>
+    </section>
 
     <!-- Login / Registrierung -->
-    <section id="auth-view" class="max-w-md mx-auto">
-      <div class="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm space-y-5">
-        <div>
-          <h2 class="text-xl font-bold text-slate-900">Planer-Anmeldung</h2>
-          <p class="text-sm text-slate-500 mt-1">
+    <section id="auth-view" class="max-w-5xl mx-auto">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
+        <!-- Linke Card: Beschreibung -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm flex flex-col justify-between space-y-5">
+          <div class="space-y-3">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-semibold border border-blue-200 w-fit">
+              Einfach organisieren
+            </div>
+            <h2 class="text-2xl font-bold text-slate-900">Vereins-Helferplaner</h2>
+            <p class="text-sm text-slate-600 leading-relaxed">
+              Der <strong>Vereins-Helferplaner</strong> hilft Vereinen, Initiativen und Orga-Teams dabei, Veranstaltungen, Schichten und Helfer übersichtlich an einem Ort zu koordinieren.
+            </p>
+            <ul class="text-sm text-slate-600 space-y-2 pt-2">
+              <li class="flex items-start gap-2"><span class="text-blue-600 font-bold">✓</span><span>Veranstaltungen &amp; Schichten inkl. Vorlagen</span></li>
+              <li class="flex items-start gap-2"><span class="text-blue-600 font-bold">✓</span><span>Übersichtliches Zeit-Diagramm (auch über Mitternacht)</span></li>
+              <li class="flex items-start gap-2"><span class="text-blue-600 font-bold">✓</span><span>Automatische Konfliktprüfung im Helfer-Dropdown</span></li>
+              <li class="flex items-start gap-2"><span class="text-blue-600 font-bold">✓</span><span>WhatsApp-Links, E-Mail-Vorlagen, Kalenderexport (<code>.ics</code>) &amp; Excel-Export (<code>.xlsx</code>)</span></li>
+            </ul>
+          </div>
+          <p class="text-xs text-slate-500 pt-3 border-t border-slate-200">
             Jeder Account verwaltet ausschließlich seine eigenen Veranstaltungen, Schichten und Helfer.
           </p>
         </div>
 
-        <form id="auth-form" class="space-y-4">
+        <!-- Rechte Card: Anmeldedialog -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm space-y-5">
           <div>
-            <label for="auth-email" class="block text-xs font-semibold text-slate-700 mb-1">E-Mail-Adresse</label>
-            <input id="auth-email" type="email" required autocomplete="email" placeholder="planer@verein.de" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <h2 class="text-xl font-bold text-slate-900">Planer-Anmeldung</h2>
+            <p class="text-xs text-slate-500 mt-1">
+              Melden Sie sich an oder starten Sie direkt den lokalen Demo-Modus.
+            </p>
           </div>
-          <div>
-            <label for="auth-password" class="block text-xs font-semibold text-slate-700 mb-1">Passwort</label>
-            <input id="auth-password" type="password" required minlength="6" autocomplete="current-password" placeholder="Mindestens 6 Zeichen" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          </div>
-          <div class="flex flex-wrap gap-2.5">
-            <button type="submit" id="btn-login" class="flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white transition cursor-pointer">
-              Anmelden
-            </button>
-            <button type="button" id="btn-signup" class="flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition cursor-pointer">
-              Account anlegen
-            </button>
-          </div>
-        </form>
 
-        <p id="auth-message" class="text-sm text-slate-700 min-h-[1.25rem]"></p>
+          <form id="auth-form" class="space-y-4">
+            <div>
+              <label for="auth-email" class="block text-xs font-semibold text-slate-700 mb-1">E-Mail-Adresse</label>
+              <input id="auth-email" type="email" required autocomplete="email" placeholder="planer@verein.de" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label for="auth-password" class="block text-xs font-semibold text-slate-700 mb-1">Passwort</label>
+              <input id="auth-password" type="password" required minlength="6" autocomplete="current-password" placeholder="Mindestens 6 Zeichen" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div class="flex flex-wrap gap-2.5">
+              <button type="submit" id="btn-login" class="flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white transition cursor-pointer">
+                Anmelden
+              </button>
+              <button type="button" id="btn-signup" class="flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition cursor-pointer">
+                Account anlegen
+              </button>
+            </div>
+          </form>
 
-        <div class="pt-3 border-t border-slate-200 space-y-2">
-          <button type="button" id="btn-start-demo" class="w-full px-4 py-2.5 rounded-xl text-sm font-semibold bg-amber-500 hover:bg-amber-600 text-white transition cursor-pointer">
-            Demo-Modus starten
-          </button>
-          <p class="text-xs text-center text-slate-500">
-            Testet alle Funktionen sofort lokal inkl. Schicht über Mitternacht (22:00–02:00 Uhr, Ort: Theke).
-          </p>
+          <p id="auth-message" class="text-sm text-slate-700 min-h-[1.25rem]"></p>
+
+          <div class="pt-3 border-t border-slate-200 space-y-2">
+            <button type="button" id="btn-start-demo" class="w-full px-4 py-2.5 rounded-xl text-sm font-semibold bg-amber-500 hover:bg-amber-600 text-white transition cursor-pointer">
+              Demo-Modus starten
+            </button>
+            <p class="text-xs text-center text-slate-500">
+              Testet alle Funktionen sofort lokal inkl. Schicht über Mitternacht (22:00–02:00 Uhr, Ort: Theke).
+            </p>
+          </div>
         </div>
       </div>
     </section>
@@ -437,7 +482,7 @@
           Veranstaltungen &amp; Schichten
         </button>
         <button id="tab-btn-gantt" type="button" role="tab" aria-selected="false" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition cursor-pointer">
-          Gantt-Diagramm
+          Zeit-Diagramm
         </button>
         <button id="tab-btn-helpers" type="button" role="tab" aria-selected="false" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition cursor-pointer">
           Helfer-Stammliste
@@ -569,12 +614,12 @@
         </div>
       </div>
 
-      <!-- Tab 2: Gantt-Diagramm -->
+      <!-- Tab 2: Zeit-Diagramm -->
       <div id="tab-gantt" class="hidden space-y-5">
         <section class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h2 class="text-lg font-bold text-slate-900">Einsatzplan</h2>
+              <h2 class="text-lg font-bold text-slate-900">Zeit-Diagramm</h2>
               <p class="text-xs text-slate-600 mt-2 flex flex-wrap items-center gap-4">
                 <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bar-full-confirmed inline-block"></span> Voll und bestätigt</span>
                 <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bar-full-unconfirmed inline-block"></span> Voll, Bestätigung fehlt</span>
@@ -583,14 +628,6 @@
               </p>
             </div>
             <div class="flex flex-wrap items-center gap-2 no-print">
-              <div class="inline-flex rounded-xl border border-slate-300 bg-slate-100 p-0.5" role="group" aria-label="Gantt-Ansichtsmodus">
-                <button id="gantt-mode-shifts" type="button" data-gantt-mode="shifts" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm transition cursor-pointer">
-                  Alle Schichten
-                </button>
-                <button id="gantt-mode-days" type="button" data-gantt-mode="days" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer">
-                  Tagesübersicht
-                </button>
-              </div>
               <select id="gantt-filter" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                 <option value="all">Alle Veranstaltungen</option>
               </select>
@@ -610,8 +647,8 @@
               <input id="helper-name" type="text" required placeholder="Max Mustermann" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
             </div>
             <div>
-              <label for="helper-email" class="block text-xs font-semibold text-slate-700 mb-1">E-Mail</label>
-              <input id="helper-email" type="email" required placeholder="max@beispiel.de" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <label for="helper-email" class="block text-xs font-semibold text-slate-700 mb-1">E-Mail (optional)</label>
+              <input id="helper-email" type="email" placeholder="max@beispiel.de" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
             </div>
             <div>
               <label for="helper-phone" class="block text-xs font-semibold text-slate-700 mb-1">Telefon (optional)</label>
@@ -625,7 +662,7 @@
 
         <section class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
           <h2 class="text-base font-bold text-slate-900">Meine Helfer-Stammliste</h2>
-          <ul id="helpers-list" class="space-y-2"></ul>
+          <ul id="helpers-list" class="divide-y divide-slate-200 border border-slate-200 rounded-xl overflow-hidden bg-white"></ul>
         </section>
       </div>
     </section>
@@ -720,6 +757,34 @@
     </div>
   </div>
 
+  <!-- Modal: Helfer bearbeiten -->
+  <div id="edit-helper-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4" style="display: none;">
+    <div class="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-lg font-bold text-slate-900">Helfer bearbeiten</h3>
+        <button id="btn-close-helper-modal" type="button" class="px-2.5 py-1 rounded-lg text-sm font-semibold text-slate-500 hover:bg-slate-100 cursor-pointer">✕</button>
+      </div>
+      <form id="edit-helper-form" class="space-y-3">
+        <div>
+          <label for="edit-helper-name" class="block text-xs font-semibold text-slate-700 mb-1">Name</label>
+          <input id="edit-helper-name" type="text" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label for="edit-helper-email" class="block text-xs font-semibold text-slate-700 mb-1">E-Mail (optional)</label>
+          <input id="edit-helper-email" type="email" placeholder="max@beispiel.de" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label for="edit-helper-phone" class="block text-xs font-semibold text-slate-700 mb-1">Telefon (optional)</label>
+          <input id="edit-helper-phone" type="tel" placeholder="0170 1234567" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="btn-cancel-helper-modal" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-100 cursor-pointer">Abbrechen</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white cursor-pointer">Speichern</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Modal: Impressum -->
   <div id="impressum-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4" style="display: none;">
     <div class="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
@@ -789,11 +854,13 @@
           </p>
         </div>
         <div>
-          <p class="font-semibold text-slate-900">4. E-Mail-Versand &amp; Kalenderexport (.ics)</p>
+          <p class="font-semibold text-slate-900">4. E-Mail, WhatsApp, Kalender- (.ics) &amp; Excel-Export (.xlsx)</p>
           <p>
             Der Versand von Schichtinformationen erfolgt über Ihr lokales E-Mail-Programm (<code>mailto:</code>).
             Bei Sammel-Mails werden die Adressen im <strong>BCC-Feld</strong> übergeben.
-            Die <code>.ics</code>-Kalenderdatei wird vollständig lokal in Ihrem Browser erzeugt.
+            Beim Klick auf den <strong>WhatsApp</strong>-Button öffnet sich WhatsApp (<code>wa.me</code>) mit einer vorausgefüllten Nachricht inklusive persönlichem Bestätigungs-Link; erst beim aktiven Absenden durch den Planer werden Daten an WhatsApp übermittelt.
+            Über den Bestätigungs-Link können Helfer ausschließlich ihre eigene Schichtzuweisung ohne Login auf „Bestätigt“ setzen.
+            Sowohl die <code>.ics</code>-Kalenderdatei als auch der Excel-Export (<code>.xlsx</code>) werden vollständig lokal in Ihrem Browser erzeugt.
           </p>
         </div>
         <div>
@@ -832,7 +899,8 @@
       helpers: [],
       assignments: [],
       editingEventId: null,
-      editingShiftId: null
+      editingShiftId: null,
+      editingHelperId: null
     };
 
     const $ = (id) => document.getElementById(id);
@@ -1070,6 +1138,12 @@
 
     function setActiveTab(tab) {
       state.activeTab = tab;
+      const mainEl = $('app-main');
+      if (mainEl) {
+        const isWide = tab === 'gantt' || tab === 'events';
+        mainEl.classList.toggle('max-w-7xl', !isWide);
+        mainEl.classList.toggle('max-w-full', isWide);
+      }
       const map = {
         events: ['tab-events', 'tab-btn-events'],
         gantt: ['tab-gantt', 'tab-btn-gantt'],
@@ -1205,6 +1279,8 @@
     }
 
     function buildSingleMailto(ev, helper, shiftsForHelper) {
+      const email = (helper.email || '').trim();
+      if (!email) return '';
       const listText = shiftsForHelper.map((s) => {
         const loc = s.location || ev.location || '-';
         return `• ${s.name} (${loc}): ${formatDateTimeDE(s.start_time)} bis ${formatTimeDE(s.end_time)} Uhr`;
@@ -1228,12 +1304,12 @@
         'Herzliche Grüße',
         'Dein Orga-Team'
       ].filter((line) => line !== undefined).join('\n');
-
-      return `mailto:${encodeURIComponent(helper.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      return `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
     }
 
     function buildBccMailto(ev, shift, helpers) {
-      const emails = helpers.map((h) => h.email).filter(Boolean).join(',');
+      const emails = helpers.map((h) => (h.email || '').trim()).filter(Boolean).join(',');
+      if (!emails) return '';
       const loc = shift.location || ev.location || '-';
       const subject = `Helfereinsatz: ${ev.title} – ${shift.name}`;
       const body = [
@@ -1253,6 +1329,54 @@
       ].filter((line) => line !== undefined).join('\n');
 
       return `mailto:?bcc=${encodeURIComponent(emails)}&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    }
+
+    function normalizeWhatsAppPhone(phone) {
+      let digits = String(phone || '').replace(/\D+/g, '');
+      if (!digits) return '';
+      if (digits.startsWith('00')) digits = digits.slice(2);
+      else if (digits.startsWith('0')) digits = `49${digits.slice(1)}`;
+      return digits;
+    }
+
+    function buildConfirmUrl(assignmentId) {
+      const base = `${window.location.origin}${window.location.pathname}`;
+      return `${base}?confirm=${encodeURIComponent(assignmentId)}`;
+    }
+
+    function buildWhatsAppHref(ev, shift, helper, assignmentId) {
+      const loc = shift.location || ev.location || '-';
+      const url = buildConfirmUrl(assignmentId);
+      const msg = [
+        `Hallo ${helper.name},`,
+        '',
+        `du bist für „${ev.title}“ eingeteilt:`,
+        `• Schicht: ${shift.name} (${loc})`,
+        `• Zeit: ${formatDateTimeDE(shift.start_time)} – ${formatTimeDE(shift.end_time)} Uhr`,
+        '',
+        'Bitte bestätige deinen Einsatz kurz mit einem Klick auf diesen Link:',
+        url,
+        '',
+        'Vielen Dank!'
+      ].join('\n');
+      const phone = normalizeWhatsAppPhone(helper.phone);
+      return phone
+        ? `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`
+        : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+    }
+
+    function copyTextToClipboard(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (_) {}
+      document.body.removeChild(ta);
+      return ok;
     }
 
     function downloadShiftICS(ev, shiftsForHelper, helperName) {
@@ -1489,6 +1613,7 @@
                   if (!helper) return '';
                   const helperShifts = buildHelperEventShifts(ev.id, helper.id);
                   const mailHref = buildSingleMailto(ev, helper, helperShifts);
+                  const waHref = buildWhatsAppHref(ev, shift, helper, a.id);
                   return `
                     <li class="flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2">
                       <div class="min-w-0">
@@ -1499,8 +1624,10 @@
                       <div class="flex items-center gap-1.5 flex-wrap no-print">
                         ${a.confirmed ? '' : `
                           <button type="button" data-toggle-confirm="${escapeHtml(a.id)}" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white cursor-pointer">Bestätigen</button>
+                          <a href="${escapeHtml(waHref)}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-green-600 hover:bg-green-700 text-white">WhatsApp</a>
+                          <button type="button" data-copy-confirm="${escapeHtml(a.id)}" title="Bestätigungs-Link kopieren" class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 cursor-pointer">Link</button>
                           <button type="button" data-ics-shift="${escapeHtml(shift.id)}" data-ics-helper="${escapeHtml(helper.id)}" class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 cursor-pointer">.ics${helperShifts.length > 1 ? ` (alle ${helperShifts.length})` : ''}</button>
-                          <a href="${escapeHtml(mailHref)}" class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700">E-Mail</a>
+                          ${mailHref ? `<a href="${escapeHtml(mailHref)}" class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700">E-Mail</a>` : ''}
                         `}
                         <button type="button" data-unassign="${escapeHtml(a.id)}" class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 cursor-pointer">Entfernen</button>
                       </div>
@@ -1549,6 +1676,17 @@
         });
       });
 
+      container.querySelectorAll('[data-copy-confirm]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const url = buildConfirmUrl(btn.dataset.copyConfirm);
+          if (copyTextToClipboard(url)) {
+            showToast('Bestätigungs-Link kopiert.');
+          } else {
+            showToast('Kopieren fehlgeschlagen.');
+          }
+        });
+      });
+
       container.querySelectorAll('[data-ics-shift]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const helperId = btn.dataset.icsHelper;
@@ -1574,18 +1712,24 @@
       const ul = $('helpers-list');
       if (!ul) return;
       if (state.helpers.length === 0) {
-        ul.innerHTML = `<li class="text-sm text-slate-500 py-2">Noch keine Helfer angelegt.</li>`;
+        ul.innerHTML = `<li class="text-sm text-slate-500 px-3.5 py-3">Noch keine Helfer angelegt.</li>`;
         return;
       }
       ul.innerHTML = state.helpers.map((h) => `
-        <li class="flex flex-wrap items-center justify-between gap-2 border border-slate-200 rounded-xl px-3.5 py-2.5 bg-white">
-          <div>
-            <div class="text-sm font-semibold text-slate-900">${escapeHtml(h.name)}</div>
-            <div class="text-xs text-slate-500">${escapeHtml(h.email)}${h.phone ? ` · ${escapeHtml(h.phone)}` : ''}</div>
+        <li class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 bg-white hover:bg-slate-50 transition">
+          <div class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 min-w-0">
+            <span class="text-sm font-semibold text-slate-900">${escapeHtml(h.name)}</span>
+            <span class="text-xs text-slate-500">${h.email ? escapeHtml(h.email) : 'Keine E-Mail'}${h.phone ? ` · ${escapeHtml(h.phone)}` : ''}</span>
           </div>
-          <button type="button" data-delete-helper="${escapeHtml(h.id)}" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 cursor-pointer">Löschen</button>
+          <div class="flex items-center gap-1.5 flex-none">
+            <button type="button" data-edit-helper="${escapeHtml(h.id)}" class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 cursor-pointer">Bearbeiten</button>
+            <button type="button" data-delete-helper="${escapeHtml(h.id)}" class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 cursor-pointer">Löschen</button>
+          </div>
         </li>`).join('');
 
+      ul.querySelectorAll('[data-edit-helper]').forEach((btn) => {
+        btn.addEventListener('click', () => openEditHelperModal(btn.dataset.editHelper));
+      });
       ul.querySelectorAll('[data-delete-helper]').forEach((btn) => {
         btn.addEventListener('click', async () => deleteHelper(btn.dataset.deleteHelper));
       });
@@ -1655,8 +1799,8 @@
       const eventMap = Object.fromEntries(state.events.map((e) => [e.id, e]));
       const HOUR = 3600000;
 
-      const compact = state.ganttMode === 'days';
-      container.innerHTML = groupByDay(shifts, !compact).map((block, i, all) => {
+      const compact = false;
+      container.innerHTML = groupByDay(shifts, true).map((block, i, all) => {
         const newDay = i > 0 && all[i - 1].day !== block.day ? ' g-newday' : '';
         const stats = block.shifts.map(getShiftStatus);
         const needed = stats.reduce((n, st) => n + st.needed, 0);
@@ -1898,6 +2042,16 @@
       openModal($('edit-shift-modal'));
     }
 
+    function openEditHelperModal(helperId) {
+      const h = state.helpers.find((x) => x.id === helperId);
+      if (!h) return;
+      state.editingHelperId = h.id;
+      $('edit-helper-name').value = h.name || '';
+      $('edit-helper-email').value = h.email || '';
+      $('edit-helper-phone').value = h.phone || '';
+      openModal($('edit-helper-modal'));
+    }
+
     function printSection(mode) {
       document.body.classList.remove('print-shifts', 'print-gantt');
       document.body.classList.add(mode);
@@ -1917,6 +2071,84 @@
         }
       } catch (err) {
         console.error('Supabase Init:', err);
+      }
+
+      // Öffentlicher Bestätigungs-Link (?confirm=...) ohne Login
+      const confirmId = new URLSearchParams(window.location.search).get('confirm');
+      if (confirmId) {
+        $('auth-view').classList.add('hidden');
+        $('app-view').classList.add('hidden');
+        $('header-actions').classList.add('hidden');
+        $('confirm-view').classList.remove('hidden');
+
+        const iconEl = $('confirm-view-icon');
+        const titleEl = $('confirm-view-title');
+        const textEl = $('confirm-view-text');
+        const detailsEl = $('confirm-view-details');
+
+        const showResult = (ok, title, text, details) => {
+          iconEl.textContent = ok ? '✓' : '!';
+          iconEl.className = ok
+            ? 'w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-800 font-bold text-2xl flex items-center justify-center mx-auto border border-emerald-200'
+            : 'w-12 h-12 rounded-2xl bg-red-50 text-red-700 font-bold text-2xl flex items-center justify-center mx-auto border border-red-200';
+          titleEl.textContent = title;
+          textEl.textContent = text;
+          if (details && details.event_title) {
+            detailsEl.classList.remove('hidden');
+            detailsEl.innerHTML = `
+              <div><strong>Veranstaltung:</strong> ${escapeHtml(details.event_title)}</div>
+              <div><strong>Schicht:</strong> ${escapeHtml(details.shift_name)}${details.shift_location ? ` (${escapeHtml(details.shift_location)})` : ''}</div>
+              <div><strong>Zeit:</strong> ${escapeHtml(formatDateTimeDE(details.start_time))} – ${escapeHtml(formatTimeDE(details.end_time))} Uhr</div>
+            `;
+          }
+        };
+
+        try {
+          if (confirmId.startsWith('demo_') || confirmId.startsWith('a_')) {
+            const store = loadDemoStore();
+            const assign = (store.assignments || []).find((a) => a.id === confirmId);
+            if (!assign) {
+              showResult(false, 'Link nicht gefunden', 'Diese Schicht-Zuweisung wurde nicht gefunden oder bereits entfernt.');
+            } else {
+              assign.confirmed = true;
+              localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(store));
+              const shift = (store.shifts || []).find((s) => s.id === assign.shift_id);
+              const ev = shift ? (store.events || []).find((e) => e.id === shift.event_id) : null;
+              const helper = (store.helpers || []).find((h) => h.id === assign.helper_id);
+              showResult(
+                true,
+                'Vielen Dank, dein Einsatz ist bestätigt!',
+                helper ? `Hallo ${helper.name}, wir haben deine Rückmeldung gespeichert.` : 'Deine Rückmeldung wurde gespeichert.',
+                shift && ev ? {
+                  event_title: ev.title,
+                  shift_name: shift.name,
+                  shift_location: shift.location || ev.location || '',
+                  start_time: shift.start_time,
+                  end_time: shift.end_time
+                } : null
+              );
+            }
+          } else if (state.supabase) {
+            const { data, error } = await state.supabase.rpc('confirm_assignment_by_id', { p_assignment_id: confirmId });
+            if (error) throw error;
+            if (!data || !data.ok) {
+              showResult(false, 'Bestätigung nicht möglich', 'Dieser Link ist ungültig oder die Zuweisung wurde entfernt.');
+            } else {
+              showResult(
+                true,
+                'Vielen Dank, dein Einsatz ist bestätigt!',
+                data.helper_name ? `Hallo ${data.helper_name}, wir haben deine Rückmeldung gespeichert.` : 'Deine Rückmeldung wurde gespeichert.',
+                data
+              );
+            }
+          } else {
+            showResult(false, 'Verbindung fehlgeschlagen', 'Die Datenbank konnte nicht erreicht werden. Bitte versuche es später erneut.');
+          }
+        } catch (err) {
+          console.error(err);
+          showResult(false, 'Fehler bei der Bestätigung', 'Bitte wende dich kurz an das Orga-Team.');
+        }
+        return;
       }
 
       if (state.supabase) {
@@ -2031,18 +2263,6 @@
       $('gantt-filter').addEventListener('change', (e) => {
         state.ganttFilter = e.target.value;
         renderGantt();
-      });
-      ['gantt-mode-shifts', 'gantt-mode-days'].forEach((id) => {
-        $(id).addEventListener('click', () => {
-          state.ganttMode = $(id).dataset.ganttMode;
-          $('gantt-mode-shifts').className = state.ganttMode === 'shifts'
-            ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm transition cursor-pointer'
-            : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer';
-          $('gantt-mode-days').className = state.ganttMode === 'days'
-            ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm transition cursor-pointer'
-            : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer';
-          renderGantt();
-        });
       });
 
       $('event-form').addEventListener('submit', async (e) => {
@@ -2167,6 +2387,30 @@
         }
         e.target.reset();
         showToast('Helfer gespeichert.');
+        await loadAllData();
+      });
+
+      const editHelperModal = $('edit-helper-modal');
+      $('btn-close-helper-modal').addEventListener('click', () => closeModal(editHelperModal));
+      $('btn-cancel-helper-modal').addEventListener('click', () => closeModal(editHelperModal));
+      editHelperModal?.addEventListener('click', (e) => { if (e.target === editHelperModal) closeModal(editHelperModal); });
+      $('edit-helper-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const payload = {
+          name: $('edit-helper-name').value.trim(),
+          email: $('edit-helper-email').value.trim(),
+          phone: $('edit-helper-phone').value.trim()
+        };
+        if (state.mode === 'demo') {
+          const h = state.helpers.find((x) => x.id === state.editingHelperId);
+          if (h) Object.assign(h, payload);
+          saveDemoStore();
+        } else {
+          const { error } = await state.supabase.from('helpers').update(payload).eq('id', state.editingHelperId);
+          if (error) return showToast(`Fehler: ${error.message}`);
+        }
+        closeModal(editHelperModal);
+        showToast('Helfer aktualisiert.');
         await loadAllData();
       });
 
