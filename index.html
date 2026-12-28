@@ -278,6 +278,28 @@
 
     .g-roster { display: none; }
 
+    /* Flyout-Menü (Off-Canvas-Drawer) */
+    #flyout-backdrop {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+    #flyout-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    #flyout-drawer {
+      transform: translateX(-100%);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #flyout-drawer.open {
+      transform: translateX(0);
+    }
+    html.dark #flyout-drawer {
+      background-color: #182326 !important;
+      border-right-color: var(--line) !important;
+    }
+
     @media print {
       html.dark, html.dark body {
         --ink: #0f172a;
@@ -309,6 +331,8 @@
       #confirm-delete-modal,
       #impressum-modal,
       #privacy-modal,
+      #flyout-backdrop,
+      #flyout-drawer,
       #demo-bar,
       nav[role="tablist"],
       .no-print {
@@ -336,6 +360,9 @@
   <header class="sticky top-0 z-20">
     <div class="max-w-full mx-auto px-3 sm:px-6 py-2.5 sm:py-3.5 flex items-center justify-between gap-2 sm:gap-3">
       <div class="flex items-center gap-2.5 min-w-0">
+        <button id="btn-open-flyout" type="button" title="Menü öffnen" aria-label="Menü öffnen" aria-controls="flyout-drawer" aria-expanded="false" class="w-9 h-9 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition cursor-pointer flex items-center justify-center flex-none no-print">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
         <div class="w-9 h-9 rounded-xl bg-blue-600 text-white font-bold text-sm flex items-center justify-center shadow-sm flex-none">
           VH
         </div>
@@ -352,14 +379,6 @@
         </button>
 
         <div id="header-actions" class="hidden flex items-center gap-1.5 sm:gap-2">
-          <button id="btn-print-shifts" type="button" title="Schichten drucken" class="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition cursor-pointer">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-            <span>Schichten</span>
-          </button>
-          <button id="btn-print-gantt" type="button" title="Zeit-Diagramm drucken" class="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition cursor-pointer">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-            <span>Zeitplan</span>
-          </button>
           <span id="mode-badge" class="hidden sm:inline-block text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">
             Supabase
           </span>
@@ -372,6 +391,73 @@
       </div>
     </div>
   </header>
+
+  <!-- Flyout-Menü (Off-Canvas-Drawer) -->
+  <div id="flyout-backdrop" class="fixed inset-0 z-40 bg-slate-900/45 backdrop-blur-[1px] no-print"></div>
+  <aside id="flyout-drawer" role="dialog" aria-modal="true" aria-label="Hauptmenü" class="fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] bg-white border-r border-slate-200 shadow-2xl flex flex-col no-print">
+    <div class="px-4 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-blue-600 text-white font-bold text-xs flex items-center justify-center">VH</div>
+        <span class="font-bold text-sm text-slate-900">Navigation</span>
+      </div>
+      <button id="btn-close-flyout" type="button" aria-label="Menü schließen" class="w-8 h-8 rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer flex items-center justify-center">✕</button>
+    </div>
+
+    <div class="flex-1 overflow-y-auto p-3 space-y-5">
+      <div id="flyout-app-nav" class="hidden space-y-1">
+        <p class="px-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Bereiche</p>
+        <button id="flyout-nav-events" type="button" data-flyout-tab="events" class="w-full text-left px-3 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2.5 transition cursor-pointer bg-blue-50 text-blue-700 border border-blue-200">
+          <svg class="w-4 h-4 flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <span>Veranstaltungen &amp; Schichten</span>
+        </button>
+        <button id="flyout-nav-gantt" type="button" data-flyout-tab="gantt" class="w-full text-left px-3 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2.5 transition cursor-pointer text-slate-700 hover:bg-slate-100 border border-transparent">
+          <svg class="w-4 h-4 flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="14" y2="6"/><line x1="8" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="17" y2="18"/></svg>
+          <span>Zeit-Diagramm</span>
+        </button>
+        <button id="flyout-nav-helpers" type="button" data-flyout-tab="helpers" class="w-full text-left px-3 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2.5 transition cursor-pointer text-slate-700 hover:bg-slate-100 border border-transparent">
+          <svg class="w-4 h-4 flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Helfer-Stammliste</span>
+        </button>
+      </div>
+
+      <div id="flyout-tools" class="hidden space-y-1">
+        <p class="px-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Werkzeuge</p>
+        <button id="btn-print-shifts" type="button" class="w-full text-left px-3 py-2 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-100 flex items-center gap-2.5 cursor-pointer">
+          <svg class="w-4 h-4 flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          <span>Schichten drucken</span>
+        </button>
+        <button id="btn-print-gantt" type="button" class="w-full text-left px-3 py-2 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-100 flex items-center gap-2.5 cursor-pointer">
+          <svg class="w-4 h-4 flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          <span>Zeitplan drucken</span>
+        </button>
+        <button id="flyout-export-json" type="button" class="w-full text-left px-3 py-2 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-100 flex items-center gap-2.5 cursor-pointer">
+          <svg class="w-4 h-4 flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>JSON Export</span>
+        </button>
+        <label for="input-import-json" class="w-full text-left px-3 py-2 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-100 flex items-center gap-2.5 cursor-pointer">
+          <svg class="w-4 h-4 flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <span>JSON Import</span>
+        </label>
+      </div>
+
+      <div class="space-y-1">
+        <p class="px-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Rechtliches</p>
+        <button id="flyout-open-privacy" type="button" class="w-full text-left px-3 py-2 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-100 cursor-pointer">
+          Datenschutz (DSGVO)
+        </button>
+        <button id="flyout-open-impressum" type="button" class="w-full text-left px-3 py-2 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-100 cursor-pointer">
+          Impressum
+        </button>
+      </div>
+    </div>
+
+    <div id="flyout-footer" class="hidden p-3 border-t border-slate-200">
+      <button id="flyout-logout" type="button" class="w-full px-3 py-2.5 rounded-xl text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition cursor-pointer flex items-center justify-center gap-2">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        <span>Abmelden</span>
+      </button>
+    </div>
+  </aside>
 
   <!-- Toast-Benachrichtigung -->
   <div id="toast" role="status" aria-live="polite" class="hidden fixed bottom-5 left-4 right-4 sm:left-auto sm:right-5 z-50 sm:max-w-sm px-4 py-3 rounded-xl bg-slate-900 text-white text-sm font-medium shadow-lg text-center sm:text-left"></div>
@@ -487,22 +573,6 @@
           Zurücksetzen
         </button>
       </div>
-
-      <!-- Tabs (auf Mobilgerät gleichmäßige 3-Spalten-Leiste) -->
-      <nav class="grid grid-cols-3 sm:flex gap-1 sm:gap-2 w-full sm:w-fit" role="tablist">
-        <button id="tab-btn-events" type="button" role="tab" aria-selected="true" class="px-2 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-blue-600 text-white shadow-sm transition cursor-pointer text-center">
-          <span class="sm:hidden">Events</span>
-          <span class="hidden sm:inline">Veranstaltungen &amp; Schichten</span>
-        </button>
-        <button id="tab-btn-gantt" type="button" role="tab" aria-selected="false" class="px-2 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition cursor-pointer text-center">
-          <span class="sm:hidden">Zeitplan</span>
-          <span class="hidden sm:inline">Zeit-Diagramm</span>
-        </button>
-        <button id="tab-btn-helpers" type="button" role="tab" aria-selected="false" class="px-2 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition cursor-pointer text-center">
-          <span class="sm:hidden">Helfer</span>
-          <span class="hidden sm:inline">Helfer-Stammliste</span>
-        </button>
-      </nav>
 
       <!-- Tab 1: Veranstaltungen & Schichten -->
       <div id="tab-events" class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start">
@@ -1213,12 +1283,18 @@
       $('app-view').classList.add('hidden');
       $('header-actions').classList.add('hidden');
       $('demo-bar').classList.add('hidden');
+      $('flyout-app-nav')?.classList.add('hidden');
+      $('flyout-tools')?.classList.add('hidden');
+      $('flyout-footer')?.classList.add('hidden');
     }
 
     function setAppView() {
       $('auth-view').classList.add('hidden');
       $('app-view').classList.remove('hidden');
       $('header-actions').classList.remove('hidden');
+      $('flyout-app-nav')?.classList.remove('hidden');
+      $('flyout-tools')?.classList.remove('hidden');
+      $('flyout-footer')?.classList.remove('hidden');
       const badge = $('mode-badge');
       if (state.mode === 'demo') {
         badge.textContent = 'Demo-Modus';
@@ -1233,6 +1309,18 @@
       }
     }
 
+    function openFlyout() {
+      $('flyout-backdrop')?.classList.add('open');
+      $('flyout-drawer')?.classList.add('open');
+      $('btn-open-flyout')?.setAttribute('aria-expanded', 'true');
+    }
+
+    function closeFlyout() {
+      $('flyout-backdrop')?.classList.remove('open');
+      $('flyout-drawer')?.classList.remove('open');
+      $('btn-open-flyout')?.setAttribute('aria-expanded', 'false');
+    }
+
     function setActiveTab(tab) {
       state.activeTab = tab;
       const mainEl = $('app-main');
@@ -1242,23 +1330,23 @@
         mainEl.classList.toggle('max-w-full', isWide);
       }
       const map = {
-        events: ['tab-events', 'tab-btn-events'],
-        gantt: ['tab-gantt', 'tab-btn-gantt'],
-        helpers: ['tab-helpers', 'tab-btn-helpers']
+        events: ['tab-events', 'flyout-nav-events'],
+        gantt: ['tab-gantt', 'flyout-nav-gantt'],
+        helpers: ['tab-helpers', 'flyout-nav-helpers']
       };
-      Object.entries(map).forEach(([k, [panelId, btnId]]) => {
+      Object.entries(map).forEach(([k, [panelId, navId]]) => {
         const panel = $(panelId);
-        const btn = $(btnId);
-        if (!panel || !btn) return;
+        const navBtn = $(navId);
+        if (!panel) return;
         const active = k === tab;
         panel.classList.toggle('hidden', !active);
-        btn.setAttribute('aria-selected', String(active));
-        if (active) {
-          btn.className = 'px-2 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-blue-600 text-white shadow-sm transition cursor-pointer text-center';
-        } else {
-          btn.className = 'px-2 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition cursor-pointer text-center';
+        if (navBtn) {
+          navBtn.className = active
+            ? 'w-full text-left px-3 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2.5 transition cursor-pointer bg-blue-50 text-blue-700 border border-blue-200'
+            : 'w-full text-left px-3 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2.5 transition cursor-pointer text-slate-700 hover:bg-slate-100 border border-transparent';
         }
       });
+      closeFlyout();
       if (tab === 'gantt') renderGantt();
       if (tab === 'helpers') renderHelpersList();
       if (tab === 'events') {
@@ -2578,18 +2666,26 @@
         state.mode = 'supabase';
         state.user = null;
         state.selectedEventId = null;
+        closeFlyout();
         setAuthView();
       });
 
-      $('tab-btn-events').addEventListener('click', () => setActiveTab('events'));
-      $('tab-btn-gantt').addEventListener('click', () => setActiveTab('gantt'));
-      $('tab-btn-helpers').addEventListener('click', () => setActiveTab('helpers'));
+      $('btn-open-flyout')?.addEventListener('click', openFlyout);
+      $('btn-close-flyout')?.addEventListener('click', closeFlyout);
+      $('flyout-backdrop')?.addEventListener('click', closeFlyout);
+      $('flyout-nav-events')?.addEventListener('click', () => setActiveTab('events'));
+      $('flyout-nav-gantt')?.addEventListener('click', () => setActiveTab('gantt'));
+      $('flyout-nav-helpers')?.addEventListener('click', () => setActiveTab('helpers'));
+      $('flyout-export-json')?.addEventListener('click', () => { closeFlyout(); exportDataToJSON(); });
+      $('flyout-open-privacy')?.addEventListener('click', () => { closeFlyout(); openModal($('privacy-modal')); });
+      $('flyout-open-impressum')?.addEventListener('click', () => { closeFlyout(); openModal($('impressum-modal')); });
+      $('flyout-logout')?.addEventListener('click', () => $('btn-logout')?.click());
 
-      $('btn-print-shifts').addEventListener('click', () => {
+      $('btn-print-shifts')?.addEventListener('click', () => {
         setActiveTab('events');
         printSection('print-shifts');
       });
-      $('btn-print-gantt').addEventListener('click', () => {
+      $('btn-print-gantt')?.addEventListener('click', () => {
         setActiveTab('gantt');
         printSection('print-gantt');
       });
