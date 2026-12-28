@@ -550,6 +550,9 @@
           </form>
 
           <p id="auth-message" class="text-sm text-slate-700 min-h-[1.25rem]"></p>
+          <button type="button" id="btn-resend-confirmation" class="hidden w-full px-4 py-2 rounded-xl text-xs font-semibold border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 transition cursor-pointer">
+            Bestätigungs-E-Mail erneut senden
+          </button>
 
           <div class="pt-3 border-t border-slate-200 space-y-2">
             <button type="button" id="btn-start-demo" class="w-full px-4 py-2.5 rounded-xl text-sm font-semibold bg-amber-500 hover:bg-amber-600 text-white transition cursor-pointer">
@@ -2577,12 +2580,19 @@
 
       if (state.supabase) {
         try {
+          const urlParams = new URLSearchParams(window.location.search);
+          const hashParams = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
+          const isEmailConfirmedRedirect = hashParams.get('type') === 'signup' || urlParams.get('type') === 'signup';
           const { data: { session } } = await state.supabase.auth.getSession();
           if (session?.user) {
             state.mode = 'supabase';
             state.user = session.user;
             setAppView();
             await loadAllData();
+            if (isEmailConfirmedRedirect) {
+              showToast('E-Mail-Adresse erfolgreich bestätigt!');
+              window.history.replaceState({}, document.title, window.location.pathname);
+            }
           } else {
             setAuthView();
           }
@@ -2622,7 +2632,9 @@
         const email = $('auth-email').value.trim();
         const password = $('auth-password').value;
         const msg = $('auth-message');
+        const resendBtn = $('btn-resend-confirmation');
         msg.textContent = '';
+        resendBtn?.classList.add('hidden');
         if (!email || password.length < 6) {
           msg.textContent = 'Bitte E-Mail und ein Passwort mit mindestens 6 Zeichen eingeben.';
           return;
@@ -2631,12 +2643,43 @@
           msg.textContent = 'Supabase konnte nicht geladen werden.';
           return;
         }
-        const { error } = await state.supabase.auth.signUp({ email, password });
+        const redirectTo = `${window.location.origin}${window.location.pathname}`;
+        const { data, error } = await state.supabase.auth.signUp({
+          email,
+          password,
+          options: { emailRedirectTo: redirectTo }
+        });
         if (error) {
           msg.textContent = `Registrierung fehlgeschlagen: ${error.message}`;
           return;
         }
-        msg.textContent = 'Account angelegt! Sie können sich jetzt anmelden.';
+        if (data?.user && !data.session) {
+          msg.textContent = 'Account angelegt! Wir haben dir eine Bestätigungs-E-Mail geschickt. Bitte klicke auf den Link in der E-Mail, bevor du dich anmeldest.';
+          resendBtn?.classList.remove('hidden');
+        } else {
+          msg.textContent = 'Account angelegt! Sie können sich jetzt anmelden.';
+        }
+      });
+
+      $('btn-resend-confirmation')?.addEventListener('click', async () => {
+        const email = $('auth-email').value.trim();
+        const msg = $('auth-message');
+        if (!email) {
+          msg.textContent = 'Bitte zuerst deine E-Mail-Adresse eingeben.';
+          return;
+        }
+        if (!state.supabase) return;
+        const redirectTo = `${window.location.origin}${window.location.pathname}`;
+        const { error } = await state.supabase.auth.resend({
+          type: 'signup',
+          email,
+          options: { emailRedirectTo: redirectTo }
+        });
+        if (error) {
+          msg.textContent = `Erneutes Senden fehlgeschlagen: ${error.message}`;
+          return;
+        }
+        msg.textContent = 'Bestätigungs-E-Mail wurde erneut versendet. Bitte prüfe auch deinen Spam-Ordner.';
       });
 
       $('auth-form').addEventListener('submit', async (e) => {
@@ -2644,14 +2687,22 @@
         const email = $('auth-email').value.trim();
         const password = $('auth-password').value;
         const msg = $('auth-message');
+        const resendBtn = $('btn-resend-confirmation');
         msg.textContent = '';
+        resendBtn?.classList.add('hidden');
         if (!state.supabase) {
           msg.textContent = 'Supabase konnte nicht geladen werden.';
           return;
         }
         const { data, error } = await state.supabase.auth.signInWithPassword({ email, password });
         if (error) {
-          msg.textContent = `Anmeldung fehlgeschlagen: ${error.message}`;
+          const isUnconfirmed = /email not confirmed/i.test(error.message || '');
+          if (isUnconfirmed) {
+            msg.textContent = 'Deine E-Mail-Adresse wurde noch nicht bestätigt. Bitte klicke auf den Link in der Bestätigungs-E-Mail oder sende sie unten erneut an.';
+            resendBtn?.classList.remove('hidden');
+          } else {
+            msg.textContent = `Anmeldung fehlgeschlagen: ${error.message}`;
+          }
           return;
         }
         state.mode = 'supabase';
