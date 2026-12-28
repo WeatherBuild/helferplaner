@@ -64,12 +64,19 @@
     input, select, textarea { background: #ffffff; }
     :focus-visible { outline: 2px solid #1f6b75; outline-offset: 2px; }
 
+    @media (max-width: 639px) {
+      input, select, textarea { font-size: 16px !important; }
+      .g-label { width: 92px; padding: 8px 10px; font-size: 12px; }
+    }
+
     nav[role=tablist] {
       background: #e3ecee;
       padding: 4px;
       border-radius: 16px;
-      width: fit-content;
       max-width: 100%;
+    }
+    @media (min-width: 640px) {
+      nav[role=tablist] { width: fit-content; }
     }
     nav[role=tablist] button { border-color: transparent; }
     nav[role=tablist] button[aria-selected=false] { background: transparent; }
@@ -79,7 +86,7 @@
     .status-full-unconfirmed { background: #fdf0cc; color: #73520a; border-color: #f2d582; }
     .status-open { background: #fde3db; color: #a03314; border-color: #f7bcab; }
 
-    /* Gantt */
+    /* Zeit-Diagramm */
     .bar-full-confirmed { background: var(--ok); color: #0d3f2b; }
     .bar-full-unconfirmed { background: var(--wait); color: #3d2c02; }
     .bar-open { background: var(--open); color: #5a1a0b; }
@@ -99,7 +106,7 @@
       padding: 12px 16px;
       border-bottom: 1px solid var(--line);
     }
-    .g-scroll { overflow-x: auto; }
+    .g-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
     .g-row { display: flex; border-top: 1px solid var(--line); }
     .g-row:first-child { border-top: 0; background: #f2f7f7; }
     .g-label {
@@ -145,9 +152,6 @@
       line-height: 1.25;
     }
     .g-bar:hover { filter: brightness(0.95); }
-    .g-compact .g-bar { height: 30px; padding: 3px 7px; }
-    .g-compact .g-bar span { display: none; }
-    .g-compact .g-label { width: 100px; padding: 6px 10px; font-size: 12px; }
     .g-bar b, .g-bar span {
       display: block;
       overflow: hidden;
@@ -162,15 +166,12 @@
       padding: 4px 10px;
       border: 1px solid;
     }
-    .g-meter {
-      height: 8px;
-      border-radius: 99px;
-      background: #e3ecee;
-      overflow: hidden;
-      flex: 1;
-      min-width: 120px;
-    }
-    .g-meter i { display: block; height: 100%; background: var(--ok); }
+
+    /* Einklapp-Pfeil */
+    details > summary { list-style: none; }
+    details > summary::-webkit-details-marker { display: none; }
+    details.collapsible-card > summary .chevron { transition: transform 0.2s ease; }
+    details.collapsible-card[open] > summary .chevron { transform: rotate(180deg); }
 
     /* Dunkles Design (Petrol) */
     html.dark {
@@ -212,20 +213,12 @@
       background-color: #203034 !important;
     }
     html.dark .text-slate-900,
-    html.dark .text-slate-800 {
-      color: #ecf3f4 !important;
-    }
+    html.dark .text-slate-800 { color: #ecf3f4 !important; }
     html.dark .text-slate-700,
-    html.dark .text-slate-600 {
-      color: #c2d4d8 !important;
-    }
-    html.dark .text-slate-500 {
-      color: #8ea7ad !important;
-    }
+    html.dark .text-slate-600 { color: #c2d4d8 !important; }
+    html.dark .text-slate-500 { color: #8ea7ad !important; }
     html.dark .border-slate-200,
-    html.dark .border-slate-300 {
-      border-color: var(--line) !important;
-    }
+    html.dark .border-slate-300 { border-color: var(--line) !important; }
     html.dark input,
     html.dark select,
     html.dark textarea {
@@ -233,9 +226,7 @@
       color: #ecf3f4 !important;
       border-color: #364e54 !important;
     }
-    html.dark nav[role=tablist] {
-      background: #1e2d31 !important;
-    }
+    html.dark nav[role=tablist] { background: #1e2d31 !important; }
     html.dark nav[role=tablist] button[aria-selected=false] {
       background: transparent !important;
       color: #c2d4d8 !important;
@@ -279,7 +270,11 @@
       color: #fecdd3 !important;
       border-color: #72313b !important;
     }
-    html.dark .g-meter { background: #26373b !important; }
+    html.dark .bg-emerald-50 {
+      background-color: #143628 !important;
+      color: #a7f3d0 !important;
+      border-color: #236148 !important;
+    }
 
     .g-roster { display: none; }
 
@@ -311,6 +306,7 @@
       #edit-event-modal,
       #edit-shift-modal,
       #edit-helper-modal,
+      #confirm-delete-modal,
       #impressum-modal,
       #privacy-modal,
       #demo-bar,
@@ -330,7 +326,7 @@
       .gantt-scroll, .g-scroll { overflow: visible !important; break-inside: avoid; }
       .gantt-inner { min-width: 0 !important; width: 100% !important; }
       .g-day { overflow: visible; }
-      .g-bar, .g-meter i { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .g-bar { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     }
   </style>
 </head>
@@ -338,35 +334,39 @@
 
   <!-- Kopfzeile -->
   <header class="sticky top-0 z-20">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-xl bg-blue-600 text-white font-bold text-sm flex items-center justify-center shadow-sm">
+    <div class="max-w-full mx-auto px-3 sm:px-6 py-2.5 sm:py-3.5 flex items-center justify-between gap-2 sm:gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-blue-600 text-white font-bold text-sm flex items-center justify-center shadow-sm flex-none">
           VH
         </div>
-        <div>
-          <h1 class="text-lg font-bold tracking-tight text-slate-900">Vereins-Helferplaner</h1>
-          <p class="text-xs text-slate-500">Planer-Workspace · Schichten, Zeit-Diagramm &amp; .ics-Export</p>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 truncate">Vereins-Helferplaner</h1>
+          <p class="text-xs text-slate-500 hidden sm:block">Planer-Workspace · Schichten, Zeit-Diagramm &amp; .ics-Export</p>
         </div>
       </div>
 
-      <div class="flex items-center gap-2 flex-wrap">
-        <button id="btn-theme-toggle" type="button" title="Hell/Dunkel-Design umschalten" aria-label="Hell/Dunkel-Design umschalten" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition cursor-pointer no-print">
-          Dunkel
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-none">
+        <button id="btn-theme-toggle" type="button" title="Hell/Dunkel-Design umschalten" aria-label="Hell/Dunkel-Design umschalten" class="w-9 h-9 sm:w-auto sm:h-auto sm:px-3 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition cursor-pointer flex items-center justify-center gap-1.5 no-print">
+          <span id="theme-icon" aria-hidden="true"></span>
+          <span id="theme-label" class="hidden sm:inline">Dunkel</span>
         </button>
 
-        <div id="header-actions" class="hidden flex items-center gap-2 flex-wrap">
-          <button id="btn-print-shifts" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition cursor-pointer">
-            Schichten drucken
+        <div id="header-actions" class="hidden flex items-center gap-1.5 sm:gap-2">
+          <button id="btn-print-shifts" type="button" title="Schichten drucken" class="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition cursor-pointer">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            <span>Schichten</span>
           </button>
-          <button id="btn-print-gantt" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition cursor-pointer">
-            Zeit-Diagramm drucken
+          <button id="btn-print-gantt" type="button" title="Zeit-Diagramm drucken" class="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition cursor-pointer">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            <span>Zeitplan</span>
           </button>
-          <span id="mode-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">
+          <span id="mode-badge" class="hidden sm:inline-block text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">
             Supabase
           </span>
-          <span id="header-user-email" class="text-sm text-slate-600 font-medium hidden sm:inline"></span>
-          <button id="btn-logout" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition cursor-pointer">
-            Abmelden
+          <span id="header-user-email" class="text-sm text-slate-600 font-medium hidden lg:inline"></span>
+          <button id="btn-logout" type="button" title="Abmelden" aria-label="Abmelden" class="w-9 h-9 sm:w-auto sm:h-auto sm:px-3.5 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition cursor-pointer flex items-center justify-center gap-1.5">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            <span class="hidden sm:inline">Abmelden</span>
           </button>
         </div>
       </div>
@@ -374,10 +374,10 @@
   </header>
 
   <!-- Toast-Benachrichtigung -->
-  <div id="toast" role="status" aria-live="polite" class="hidden fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-xl bg-slate-900 text-white text-sm font-medium shadow-lg"></div>
+  <div id="toast" role="status" aria-live="polite" class="hidden fixed bottom-5 left-4 right-4 sm:left-auto sm:right-5 z-50 sm:max-w-sm px-4 py-3 rounded-xl bg-slate-900 text-white text-sm font-medium shadow-lg text-center sm:text-left"></div>
 
   <!-- Hauptbereich -->
-  <main id="app-main" class="max-w-full w-full mx-auto px-4 sm:px-6 py-6 flex-1">
+  <main id="app-main" class="max-w-full w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 flex-1">
 
     <!-- Öffentliche Schicht-Bestätigung per Link (z. B. aus WhatsApp) -->
     <section id="confirm-view" class="hidden max-w-lg mx-auto py-8">
@@ -390,6 +390,18 @@
           Bitte einen kurzen Moment Geduld.
         </p>
         <div id="confirm-view-details" class="hidden text-left text-sm bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-1 text-slate-700"></div>
+        <div id="confirm-view-action-wrap" class="hidden pt-1">
+          <button id="btn-confirm-submit" type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold bg-emerald-700 hover:bg-emerald-800 text-white transition cursor-pointer">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>Schicht jetzt bestätigen</span>
+          </button>
+        </div>
+        <div id="confirm-view-ics-wrap" class="hidden pt-1">
+          <button id="btn-confirm-download-ics" type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white transition cursor-pointer">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            <span>Termin in Kalender speichern (.ics)</span>
+          </button>
+        </div>
         <div class="pt-2">
           <a href="./" class="inline-flex items-center justify-center px-4 py-2 rounded-xl text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition">
             Zur Planer-Anmeldung
@@ -400,9 +412,9 @@
 
     <!-- Login / Registrierung -->
     <section id="auth-view" class="max-w-5xl mx-auto">
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 items-stretch">
         <!-- Linke Card: Beschreibung -->
-        <div class="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm flex flex-col justify-between space-y-5">
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-8 shadow-sm flex flex-col justify-between space-y-5">
           <div class="space-y-3">
             <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-semibold border border-blue-200 w-fit">
               Einfach organisieren
@@ -424,7 +436,7 @@
         </div>
 
         <!-- Rechte Card: Anmeldedialog -->
-        <div class="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm space-y-5">
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-8 shadow-sm space-y-5">
           <div>
             <h2 class="text-xl font-bold text-slate-900">Planer-Anmeldung</h2>
             <p class="text-xs text-slate-500 mt-1">
@@ -466,35 +478,41 @@
     </section>
 
     <!-- Haupt-App -->
-    <section id="app-view" class="hidden space-y-5">
+    <section id="app-view" class="hidden space-y-4 sm:space-y-5">
 
       <!-- Demo-Hinweis -->
-      <div id="demo-bar" class="hidden bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-sm text-amber-900">
-        <span><strong>Demo-Modus aktiv:</strong> Änderungen werden nur lokal im Browser gespeichert.</span>
+      <div id="demo-bar" class="hidden bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-amber-900">
+        <span><strong>Demo-Modus:</strong> Änderungen werden nur lokal gespeichert.</span>
         <button id="btn-reset-demo" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-900 hover:bg-amber-800 text-white cursor-pointer">
-          Beispieldaten zurücksetzen
+          Zurücksetzen
         </button>
       </div>
 
-      <!-- Tabs -->
-      <nav class="flex gap-2 flex-wrap" role="tablist">
-        <button id="tab-btn-events" type="button" role="tab" aria-selected="true" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 text-white shadow-sm transition cursor-pointer">
-          Veranstaltungen &amp; Schichten
+      <!-- Tabs (auf Mobilgerät gleichmäßige 3-Spalten-Leiste) -->
+      <nav class="grid grid-cols-3 sm:flex gap-1 sm:gap-2 w-full sm:w-fit" role="tablist">
+        <button id="tab-btn-events" type="button" role="tab" aria-selected="true" class="px-2 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-blue-600 text-white shadow-sm transition cursor-pointer text-center">
+          <span class="sm:hidden">Events</span>
+          <span class="hidden sm:inline">Veranstaltungen &amp; Schichten</span>
         </button>
-        <button id="tab-btn-gantt" type="button" role="tab" aria-selected="false" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition cursor-pointer">
-          Zeit-Diagramm
+        <button id="tab-btn-gantt" type="button" role="tab" aria-selected="false" class="px-2 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition cursor-pointer text-center">
+          <span class="sm:hidden">Zeitplan</span>
+          <span class="hidden sm:inline">Zeit-Diagramm</span>
         </button>
-        <button id="tab-btn-helpers" type="button" role="tab" aria-selected="false" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition cursor-pointer">
-          Helfer-Stammliste
+        <button id="tab-btn-helpers" type="button" role="tab" aria-selected="false" class="px-2 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition cursor-pointer text-center">
+          <span class="sm:hidden">Helfer</span>
+          <span class="hidden sm:inline">Helfer-Stammliste</span>
         </button>
       </nav>
 
       <!-- Tab 1: Veranstaltungen & Schichten -->
-      <div id="tab-events" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div id="events-sidebar" class="lg:col-span-5 space-y-5">
-          <section class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
-            <h2 class="text-base font-bold text-slate-900">Neue Veranstaltung</h2>
-            <form id="event-form" class="space-y-3">
+      <div id="tab-events" class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start">
+        <div id="events-sidebar" class="lg:col-span-4 xl:col-span-4 space-y-4">
+          <details id="new-event-details" class="collapsible-card bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+            <summary class="px-4 sm:px-5 py-3.5 sm:py-4 flex items-center justify-between cursor-pointer select-none hover:bg-slate-50 transition">
+              <h2 class="text-sm sm:text-base font-bold text-slate-900">+ Neue Veranstaltung</h2>
+              <svg class="chevron w-4 h-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </summary>
+            <form id="event-form" class="px-4 sm:px-5 pb-4 sm:pb-5 pt-1 space-y-3 border-t border-slate-200">
               <div>
                 <label for="event-title" class="block text-xs font-semibold text-slate-700 mb-1">Titel</label>
                 <input id="event-title" type="text" required placeholder="z. B. Sommerfest 2027" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
@@ -514,7 +532,7 @@
                 <textarea id="event-notes" rows="2" placeholder="Treffpunkt oder Hinweise (für .ics &amp; E-Mail)" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
               </div>
               <div>
-                <label for="event-template" class="block text-xs font-semibold text-slate-700 mb-1">Vorlage (optional: übernimmt alle Schichten &amp; Helfer als „Offen“)</label>
+                <label for="event-template" class="block text-xs font-semibold text-slate-700 mb-1">Vorlage (optional)</label>
                 <select id="event-template" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                   <option value="">Keine Vorlage (leer starten)</option>
                 </select>
@@ -523,43 +541,55 @@
                 Veranstaltung speichern
               </button>
             </form>
-          </section>
+          </details>
 
-          <section class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
-            <h2 class="text-base font-bold text-slate-900">Meine Veranstaltungen</h2>
+          <section class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-sm sm:text-base font-bold text-slate-900">Meine Veranstaltungen</h2>
+              <div class="flex items-center gap-1.5 no-print">
+                <button id="btn-export-json" type="button" title="Veranstaltungen &amp; Helfer als JSON exportieren" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition cursor-pointer">
+                  JSON Export
+                </button>
+                <label for="input-import-json" title="JSON-Datei importieren" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 transition cursor-pointer">
+                  JSON Import
+                </label>
+                <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
+              </div>
+            </div>
             <ul id="events-list" class="space-y-2"></ul>
           </section>
         </div>
 
-        <div id="event-detail-col" class="lg:col-span-7 space-y-5">
-          <section id="event-detail" class="hidden bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-5">
-            <div class="flex items-start justify-between gap-4 flex-wrap">
-              <div>
-                <h2 id="detail-title" class="text-xl font-bold text-slate-900"></h2>
-                <p id="detail-meta" class="text-sm text-slate-500 mt-0.5"></p>
-                <p id="detail-notes" class="text-sm text-slate-600 mt-2 whitespace-pre-line"></p>
+        <div id="event-detail-col" class="lg:col-span-8 xl:col-span-8 space-y-4">
+          <section id="event-detail" class="hidden bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-sm space-y-4 sm:space-y-5">
+            <div class="flex items-start justify-between gap-3 flex-wrap">
+              <div class="min-w-0">
+                <h2 id="detail-title" class="text-lg sm:text-xl font-bold text-slate-900"></h2>
+                <p id="detail-meta" class="text-xs sm:text-sm text-slate-500 mt-0.5"></p>
+                <p id="detail-notes" class="text-xs sm:text-sm text-slate-600 mt-2 whitespace-pre-line"></p>
               </div>
-              <div class="flex items-center gap-2 no-print">
-                <button id="btn-export-xlsx" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 transition cursor-pointer">
-                  Excel (.xlsx)
+              <div class="flex items-center gap-1.5 sm:gap-2 no-print">
+                <button id="btn-export-xlsx" type="button" title="Excel (.xlsx) exportieren" aria-label="Excel (.xlsx) exportieren" class="h-9 px-2.5 sm:px-3 rounded-xl text-xs font-semibold border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 transition cursor-pointer inline-flex items-center gap-1.5">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  <span class="hidden sm:inline">Excel (.xlsx)</span>
                 </button>
-                <button id="btn-edit-event" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition cursor-pointer">
-                  Bearbeiten
+                <button id="btn-edit-event" type="button" title="Veranstaltung bearbeiten" aria-label="Veranstaltung bearbeiten" class="w-9 h-9 rounded-xl text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition cursor-pointer inline-flex items-center justify-center">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
                 </button>
-                <button id="btn-delete-event" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 transition cursor-pointer">
-                  Löschen
+                <button id="btn-delete-event" type="button" title="Veranstaltung löschen" aria-label="Veranstaltung löschen" class="w-9 h-9 rounded-xl text-xs font-semibold border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 transition cursor-pointer inline-flex items-center justify-center">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
                 </button>
               </div>
             </div>
 
-            <hr class="border-slate-200 no-print" />
-
-            <!-- Neue Schicht -->
-            <div class="space-y-3 no-print">
-              <h3 class="text-base font-bold text-slate-900">Schicht hinzufügen</h3>
-              <form id="shift-form" class="space-y-3">
+            <details id="new-shift-details" class="collapsible-card border border-slate-200 rounded-2xl bg-slate-50/70 overflow-hidden no-print">
+              <summary class="px-4 py-3 flex items-center justify-between cursor-pointer select-none bg-white hover:bg-slate-50 transition">
+                <span class="text-sm font-bold text-slate-900">+ Schicht hinzufügen</span>
+                <svg class="chevron w-4 h-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+              </summary>
+              <form id="shift-form" class="p-4 border-t border-slate-200 space-y-3">
                 <div>
-                  <label for="shift-template" class="block text-xs font-semibold text-slate-700 mb-1">Vorlage (optional: übernimmt Details &amp; Helfer als „Offen“)</label>
+                  <label for="shift-template" class="block text-xs font-semibold text-slate-700 mb-1">Vorlage (optional)</label>
                   <select id="shift-template" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                     <option value="">Keine Vorlage</option>
                   </select>
@@ -588,20 +618,18 @@
                     <input id="shift-end" type="datetime-local" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
                   </div>
                 </div>
-                <button type="submit" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white transition cursor-pointer">
+                <button type="submit" class="w-full sm:w-auto px-4 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white transition cursor-pointer">
                   Schicht anlegen
                 </button>
               </form>
-            </div>
+            </details>
 
-            <hr class="border-slate-200" />
-
-            <!-- Schichten-Liste -->
             <div class="space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <h3 class="text-base font-bold text-slate-900">Schichten &amp; Helfer-Zuweisung</h3>
-                <label class="text-xs font-semibold text-slate-700 flex items-center gap-2 no-print">Ort / Station
-                  <select id="shift-loc-filter" class="px-3 py-1.5 rounded-xl border border-slate-300 text-sm font-medium"></select>
+                <h3 class="text-sm sm:text-base font-bold text-slate-900">Schichten &amp; Helfer</h3>
+                <label class="text-xs font-semibold text-slate-700 flex items-center gap-2 no-print w-full sm:w-auto">
+                  <span class="hidden sm:inline">Ort</span>
+                  <select id="shift-loc-filter" class="w-full sm:w-auto px-3 py-1.5 rounded-xl border border-slate-300 text-sm font-medium"></select>
                 </label>
               </div>
               <div id="shifts-container" class="space-y-3"></div>
@@ -609,26 +637,26 @@
           </section>
 
           <section id="event-placeholder" class="bg-white border border-slate-200 rounded-2xl p-8 text-center text-sm text-slate-500 shadow-sm">
-            Wählen Sie links eine Veranstaltung aus oder legen Sie eine neue an.
+            Wählen Sie eine Veranstaltung aus oder legen Sie eine neue an.
           </section>
         </div>
       </div>
 
       <!-- Tab 2: Zeit-Diagramm -->
-      <div id="tab-gantt" class="hidden space-y-5">
-        <section class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-5">
-          <div class="flex flex-wrap items-center justify-between gap-4">
+      <div id="tab-gantt" class="hidden space-y-4">
+        <section class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 class="text-lg font-bold text-slate-900">Zeit-Diagramm</h2>
-              <p class="text-xs text-slate-600 mt-2 flex flex-wrap items-center gap-4">
-                <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bar-full-confirmed inline-block"></span> Voll und bestätigt</span>
-                <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bar-full-unconfirmed inline-block"></span> Voll, Bestätigung fehlt</span>
-                <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bar-open inline-block"></span> Helfer fehlen</span>
-                <span class="no-print">Balken anklicken, um die Schicht zu öffnen</span>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900">Zeit-Diagramm</h2>
+              <p class="text-xs text-slate-600 mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bar-full-confirmed inline-block"></span> Bestätigt</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bar-full-unconfirmed inline-block"></span> Offen</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bar-open inline-block"></span> Frei</span>
+                <span class="sm:hidden text-slate-500">↔ seitlich wischen</span>
               </p>
             </div>
-            <div class="flex flex-wrap items-center gap-2 no-print">
-              <select id="gantt-filter" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <div class="flex flex-wrap items-center gap-2 no-print w-full sm:w-auto">
+              <select id="gantt-filter" class="w-full sm:w-auto px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                 <option value="all">Alle Veranstaltungen</option>
               </select>
             </div>
@@ -638,9 +666,9 @@
       </div>
 
       <!-- Tab 3: Helfer-Stammliste -->
-      <div id="tab-helpers" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <section class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
-          <h2 class="text-base font-bold text-slate-900">Helfer anlegen</h2>
+      <div id="tab-helpers" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start">
+        <section class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
+          <h2 class="text-sm sm:text-base font-bold text-slate-900">Helfer anlegen</h2>
           <form id="helper-form" class="space-y-3">
             <div>
               <label for="helper-name" class="block text-xs font-semibold text-slate-700 mb-1">Name</label>
@@ -660,8 +688,18 @@
           </form>
         </section>
 
-        <section class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
-          <h2 class="text-base font-bold text-slate-900">Meine Helfer-Stammliste</h2>
+        <section class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-sm sm:text-base font-bold text-slate-900">Meine Helfer-Stammliste</h2>
+            <div class="flex items-center gap-1.5 no-print">
+              <button id="btn-export-json-helpers" type="button" title="Alle Daten als JSON exportieren" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition cursor-pointer">
+                JSON Export
+              </button>
+              <label for="input-import-json" title="JSON-Datei importieren" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 transition cursor-pointer">
+                JSON Import
+              </label>
+            </div>
+          </div>
           <ul id="helpers-list" class="divide-y divide-slate-200 border border-slate-200 rounded-xl overflow-hidden bg-white"></ul>
         </section>
       </div>
@@ -670,7 +708,7 @@
 
   <!-- Fußzeile -->
   <footer class="bg-white border-t border-slate-200 mt-auto no-print">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+    <div class="max-w-full mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
       <span>&copy; 2026 Vereins-Helferplaner</span>
       <div class="flex items-center gap-4">
         <button id="btn-open-privacy" type="button" class="font-semibold text-slate-600 hover:text-slate-900 underline underline-offset-2 transition cursor-pointer">
@@ -685,7 +723,7 @@
 
   <!-- Modal: Veranstaltung bearbeiten -->
   <div id="edit-event-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4" style="display: none;">
-    <div class="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
+    <div class="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-xl space-y-4">
       <div class="flex items-center justify-between gap-2">
         <h3 class="text-lg font-bold text-slate-900">Veranstaltung bearbeiten</h3>
         <button id="btn-close-event-modal" type="button" class="px-2.5 py-1 rounded-lg text-sm font-semibold text-slate-500 hover:bg-slate-100 cursor-pointer">✕</button>
@@ -719,7 +757,7 @@
 
   <!-- Modal: Schicht bearbeiten -->
   <div id="edit-shift-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4" style="display: none;">
-    <div class="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
+    <div class="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-xl space-y-4">
       <div class="flex items-center justify-between gap-2">
         <h3 class="text-lg font-bold text-slate-900">Schicht bearbeiten</h3>
         <button id="btn-close-shift-modal" type="button" class="px-2.5 py-1 rounded-lg text-sm font-semibold text-slate-500 hover:bg-slate-100 cursor-pointer">✕</button>
@@ -759,7 +797,7 @@
 
   <!-- Modal: Helfer bearbeiten -->
   <div id="edit-helper-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4" style="display: none;">
-    <div class="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+    <div class="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-xl space-y-4">
       <div class="flex items-center justify-between gap-2">
         <h3 class="text-lg font-bold text-slate-900">Helfer bearbeiten</h3>
         <button id="btn-close-helper-modal" type="button" class="px-2.5 py-1 rounded-lg text-sm font-semibold text-slate-500 hover:bg-slate-100 cursor-pointer">✕</button>
@@ -785,9 +823,26 @@
     </div>
   </div>
 
+  <!-- Modal: Löschen bestätigen -->
+  <div id="confirm-delete-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4" style="display: none;">
+    <div class="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <h3 id="confirm-delete-title" class="text-lg font-bold text-slate-900">Löschen bestätigen</h3>
+        <button id="btn-close-confirm-delete" type="button" class="px-2.5 py-1 rounded-lg text-sm font-semibold text-slate-500 hover:bg-slate-100 cursor-pointer">✕</button>
+      </div>
+      <p id="confirm-delete-message" class="text-sm text-slate-600 leading-relaxed">
+        Möchten Sie diesen Eintrag wirklich löschen?
+      </p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="btn-cancel-confirm-delete" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 cursor-pointer">Abbrechen</button>
+        <button id="btn-exec-confirm-delete" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-red-600 hover:bg-red-700 text-white cursor-pointer">Endgültig löschen</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal: Impressum -->
   <div id="impressum-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4" style="display: none;">
-    <div class="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
+    <div class="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-xl space-y-4">
       <div class="flex items-center justify-between gap-2">
         <h3 class="text-lg font-bold text-slate-900">Impressum</h3>
         <button id="btn-close-impressum-modal" type="button" class="px-2.5 py-1 rounded-lg text-sm font-semibold text-slate-500 hover:bg-slate-100 cursor-pointer">✕</button>
@@ -823,7 +878,7 @@
 
   <!-- Modal: Datenschutz / DSGVO -->
   <div id="privacy-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4" style="display: none;">
-    <div class="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 shadow-xl space-y-4">
+    <div class="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-5 sm:p-6 shadow-xl space-y-4">
       <div class="flex items-center justify-between gap-2">
         <h3 class="text-lg font-bold text-slate-900">Datenschutzerklärung (DSGVO)</h3>
         <button id="btn-close-privacy-modal" type="button" class="px-2.5 py-1 rounded-lg text-sm font-semibold text-slate-500 hover:bg-slate-100 cursor-pointer">✕</button>
@@ -859,7 +914,7 @@
             Der Versand von Schichtinformationen erfolgt über Ihr lokales E-Mail-Programm (<code>mailto:</code>).
             Bei Sammel-Mails werden die Adressen im <strong>BCC-Feld</strong> übergeben.
             Beim Klick auf den <strong>WhatsApp</strong>-Button öffnet sich WhatsApp (<code>wa.me</code>) mit einer vorausgefüllten Nachricht inklusive persönlichem Bestätigungs-Link; erst beim aktiven Absenden durch den Planer werden Daten an WhatsApp übermittelt.
-            Über den Bestätigungs-Link können Helfer ausschließlich ihre eigene Schichtzuweisung ohne Login auf „Bestätigt“ setzen.
+            Über den Bestätigungs-Link können Helfer ausschließlich ihre eigene Schichtzuweisung ohne Login auf „Bestätigt“ setzen und ihren Termin als <code>.ics</code>-Datei herunterladen.
             Sowohl die <code>.ics</code>-Kalenderdatei als auch der Excel-Export (<code>.xlsx</code>) werden vollständig lokal in Ihrem Browser erzeugt.
           </p>
         </div>
@@ -884,12 +939,23 @@
     const DEMO_STORAGE_KEY = 'vereins_helferplaner_demo_v2';
     const THEME_STORAGE_KEY = 'vereins_helferplaner_theme_v1';
 
+    const ICONS = {
+      sun: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>`,
+      moon: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`,
+      check: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
+      whatsapp: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.5 0 .16 5.34.16 11.9c0 2.1.55 4.15 1.59 5.96L0 24l6.33-1.66a11.87 11.87 0 0 0 5.73 1.46h.01c6.56 0 11.9-5.34 11.9-11.9 0-3.18-1.24-6.17-3.45-8.42ZM12.07 21.8h-.01a9.9 9.9 0 0 1-5.04-1.38l-.36-.21-3.76.99 1-3.66-.24-.38a9.89 9.89 0 0 1-1.51-5.26c0-5.46 4.44-9.9 9.91-9.9 2.65 0 5.14 1.03 7.01 2.9a9.84 9.84 0 0 1 2.9 7.01c0 5.46-4.44 9.89-9.9 9.89Zm5.43-7.42c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.07-.3-.15-1.25-.46-2.38-1.47-.88-.78-1.47-1.75-1.64-2.05-.17-.3-.02-.46.13-.6.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35Z"/></svg>`,
+      link: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>`,
+      calendar: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`,
+      mail: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>`,
+      edit: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`,
+      trash: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>`
+    };
+
     const state = {
       mode: 'supabase',
       supabase: null,
       user: null,
       activeTab: 'events',
-      ganttMode: 'shifts',
       ganttFilter: 'all',
       locFilter: 'all',
       selectedEventId: null,
@@ -908,8 +974,10 @@
     function applyTheme(theme) {
       const isDark = theme === 'dark';
       document.documentElement.classList.toggle('dark', isDark);
-      const btn = $('btn-theme-toggle');
-      if (btn) btn.textContent = isDark ? 'Hell' : 'Dunkel';
+      const icon = $('theme-icon');
+      const label = $('theme-label');
+      if (icon) icon.innerHTML = isDark ? ICONS.sun : ICONS.moon;
+      if (label) label.textContent = isDark ? 'Hell' : 'Dunkel';
       try { localStorage.setItem(THEME_STORAGE_KEY, isDark ? 'dark' : 'light'); } catch (_) {}
     }
 
@@ -920,21 +988,42 @@
       applyTheme(saved || (prefersDark ? 'dark' : 'light'));
     }
 
+    function initCollapsibleDefaults() {
+      const isDesktop = window.innerWidth >= 1024;
+      const evDetails = $('new-event-details');
+      const shDetails = $('new-shift-details');
+      if (evDetails) evDetails.open = isDesktop;
+      if (shDetails) shDetails.open = isDesktop;
+    }
+
     function getHelperShiftConflicts(helperId, targetShift) {
       const tStart = new Date(targetShift.start_time).getTime();
       const tEnd = new Date(targetShift.end_time).getTime();
       if (isNaN(tStart) || isNaN(tEnd)) return [];
-      const assignedShiftIds = new Set(
-        state.assignments
-          .filter((a) => a.helper_id === helperId && a.shift_id !== targetShift.id)
-          .map((a) => a.shift_id)
+      const conflictingAssignments = state.assignments.filter(
+        (a) => a.helper_id === helperId && a.shift_id !== targetShift.id
       );
-      return state.shifts.filter((s) => {
-        if (!assignedShiftIds.has(s.id)) return false;
+      const result = [];
+      for (const a of conflictingAssignments) {
+        const s = state.shifts.find((sh) => sh.id === a.shift_id);
+        if (!s) continue;
         const sStart = new Date(s.start_time).getTime();
         const sEnd = new Date(s.end_time).getTime();
-        return sStart < tEnd && sEnd > tStart;
-      });
+        if (sStart < tEnd && sEnd > tStart) {
+          result.push({ shift: s, confirmed: Boolean(a.confirmed) });
+        }
+      }
+      return result;
+    }
+
+    function getFirstName(fullName) {
+      const trimmed = String(fullName || '').trim();
+      return trimmed ? trimmed.split(/\s+/)[0] : '';
+    }
+
+    function getLastNameSortKey(fullName) {
+      const parts = String(fullName || '').trim().split(/\s+/).filter(Boolean);
+      return parts.length > 0 ? parts[parts.length - 1] : '';
     }
 
     function escapeHtml(str) {
@@ -1003,6 +1092,14 @@
       if (!el) return;
       el.classList.add('hidden');
       el.style.display = 'none';
+    }
+
+    let pendingDeleteAction = null;
+    function askDeleteConfirmation(title, message, onConfirm) {
+      $('confirm-delete-title').textContent = title || 'Löschen bestätigen';
+      $('confirm-delete-message').textContent = message || 'Möchten Sie diesen Eintrag wirklich löschen?';
+      pendingDeleteAction = onConfirm;
+      openModal($('confirm-delete-modal'));
     }
 
     function getDefaultDemoData() {
@@ -1125,12 +1222,12 @@
       const badge = $('mode-badge');
       if (state.mode === 'demo') {
         badge.textContent = 'Demo-Modus';
-        badge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800';
+        badge.className = 'hidden sm:inline-block text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800';
         $('header-user-email').textContent = 'demo@verein.de';
         $('demo-bar').classList.remove('hidden');
       } else {
         badge.textContent = 'Supabase';
-        badge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800';
+        badge.className = 'hidden sm:inline-block text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800';
         $('header-user-email').textContent = state.user?.email || '';
         $('demo-bar').classList.add('hidden');
       }
@@ -1157,9 +1254,9 @@
         panel.classList.toggle('hidden', !active);
         btn.setAttribute('aria-selected', String(active));
         if (active) {
-          btn.className = 'px-4 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 text-white shadow-sm transition cursor-pointer';
+          btn.className = 'px-2 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-blue-600 text-white shadow-sm transition cursor-pointer text-center';
         } else {
-          btn.className = 'px-4 py-2.5 rounded-xl text-sm font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition cursor-pointer';
+          btn.className = 'px-2 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition cursor-pointer text-center';
         }
       });
       if (tab === 'gantt') renderGantt();
@@ -1262,6 +1359,9 @@
           state.selectedEventId = btn.dataset.selectEvent;
           renderEventsList();
           renderEventDetail();
+          if (window.innerWidth < 1024) {
+            $('event-detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
         });
       });
     }
@@ -1278,57 +1378,27 @@
         .sort((a, b) => new Date(a.start_time) - new Date(b.start_time));
     }
 
-    function buildSingleMailto(ev, helper, shiftsForHelper) {
+    function buildSingleMailto(ev, helper, shift, assignmentId) {
       const email = (helper.email || '').trim();
       if (!email) return '';
-      const listText = shiftsForHelper.map((s) => {
-        const loc = s.location || ev.location || '-';
-        return `• ${s.name} (${loc}): ${formatDateTimeDE(s.start_time)} bis ${formatTimeDE(s.end_time)} Uhr`;
-      }).join('\n');
-
-      const subject = shiftsForHelper.length > 1
-        ? `Deine Helfereinsätze: ${ev.title} (${shiftsForHelper.length} Schichten)`
-        : `Dein Helfereinsatz: ${ev.title} – ${shiftsForHelper[0]?.name || ''}`;
+      const loc = shift.location || ev.location || '-';
+      const confirmUrl = assignmentId ? buildConfirmUrl(assignmentId) : '';
+      const subject = `Dein Helfereinsatz: ${ev.title} – ${shift.name || ''}`;
 
       const body = [
-        `Hallo ${helper.name},`,
+        `Hallo ${getFirstName(helper.name) || helper.name},`,
         '',
         `vielen herzlichen Dank für deine großartige Hilfsbereitschaft bei „${ev.title}“! Ohne dich wäre das nicht möglich.`,
         '',
-        shiftsForHelper.length > 1 ? 'Hier sind alle deine eingeteilten Schichten im Überblick:' : 'Hier sind die Details zu deiner Schicht:',
-        listText,
+        'Hier sind die Details zu deiner Schicht:',
+        `• ${shift.name} (${loc}): ${formatDateTimeDE(shift.start_time)} bis ${formatTimeDE(shift.end_time)} Uhr`,
         ev.notes ? `\nHinweise: ${ev.notes}` : '',
-        '',
-        'Bitte gib uns kurz per Antwort auf diese E-Mail Bescheid, ob der Termin für dich passt.',
+        confirmUrl ? `\nBitte bestätige deinen Einsatz mit einem Klick auf folgenden Link (dort kannst du dir den Termin auch direkt als .ics in deinen Kalender laden):\n${confirmUrl}` : '',
         '',
         'Herzliche Grüße',
         'Dein Orga-Team'
       ].filter((line) => line !== undefined).join('\n');
       return `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    }
-
-    function buildBccMailto(ev, shift, helpers) {
-      const emails = helpers.map((h) => (h.email || '').trim()).filter(Boolean).join(',');
-      if (!emails) return '';
-      const loc = shift.location || ev.location || '-';
-      const subject = `Helfereinsatz: ${ev.title} – ${shift.name}`;
-      const body = [
-        'Hallo zusammen,',
-        '',
-        `vielen herzlichen Dank für eure tolle Hilfsbereitschaft bei „${ev.title}“!`,
-        '',
-        `Schicht: ${shift.name}`,
-        `Ort / Station: ${loc}`,
-        `Zeit: ${formatDateTimeDE(shift.start_time)} bis ${formatTimeDE(shift.end_time)} Uhr`,
-        ev.notes ? `Hinweise: ${ev.notes}` : '',
-        '',
-        'Bitte gebt uns kurz per Antwort Bescheid, ob ihr den Termin wahrnehmen könnt.',
-        '',
-        'Herzliche Grüße',
-        'Dein Orga-Team'
-      ].filter((line) => line !== undefined).join('\n');
-
-      return `mailto:?bcc=${encodeURIComponent(emails)}&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
     }
 
     function normalizeWhatsAppPhone(phone) {
@@ -1347,8 +1417,9 @@
     function buildWhatsAppHref(ev, shift, helper, assignmentId) {
       const loc = shift.location || ev.location || '-';
       const url = buildConfirmUrl(assignmentId);
+      const firstName = getFirstName(helper.name) || helper.name;
       const msg = [
-        `Hallo ${helper.name},`,
+        `Hallo ${firstName},`,
         '',
         `du bist für „${ev.title}“ eingeteilt:`,
         `• Schicht: ${shift.name} (${loc})`,
@@ -1417,6 +1488,192 @@
       URL.revokeObjectURL(url);
     }
 
+    function exportDataToJSON() {
+      const payload = {
+        app: 'vereins-helferplaner',
+        version: 1,
+        exported_at: new Date().toISOString(),
+        events: state.events.map(({ id, title, event_date, location, notes }) => ({
+          id, title, event_date, location: location || '', notes: notes || ''
+        })),
+        shifts: state.shifts.map(({ id, event_id, name, location, start_time, end_time, needed_helpers }) => ({
+          id, event_id, name, location: location || '', start_time, end_time, needed_helpers: Number(needed_helpers) || 1
+        })),
+        helpers: state.helpers.map(({ id, name, email, phone }) => ({
+          id, name, email: email || '', phone: phone || ''
+        })),
+        assignments: state.assignments.map(({ id, shift_id, helper_id, confirmed }) => ({
+          id, shift_id, helper_id, confirmed: Boolean(confirmed)
+        }))
+      };
+
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      const dateTag = new Date().toISOString().slice(0, 10);
+      a.download = `Vereins-Helferplaner_Export_${dateTag}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('JSON-Export wurde heruntergeladen.');
+    }
+
+    async function importDataFromJSON(file) {
+      if (!file) return;
+      let parsed;
+      try {
+        const text = await file.text();
+        parsed = JSON.parse(text);
+      } catch (err) {
+        showToast('Ungültige JSON-Datei.');
+        return;
+      }
+
+      if (!parsed || typeof parsed !== 'object' || (!Array.isArray(parsed.events) && !Array.isArray(parsed.helpers))) {
+        showToast('Die JSON-Datei enthält keine gültigen Planer-Daten.');
+        return;
+      }
+
+      const inHelpers = Array.isArray(parsed.helpers) ? parsed.helpers : [];
+      const inEvents = Array.isArray(parsed.events) ? parsed.events : [];
+      const inShifts = Array.isArray(parsed.shifts) ? parsed.shifts : [];
+      const inAssignments = Array.isArray(parsed.assignments) ? parsed.assignments : [];
+
+      const helperIdMap = new Map();
+      const eventIdMap = new Map();
+      const shiftIdMap = new Map();
+
+      let importedHelpers = 0;
+      let importedEvents = 0;
+      let importedShifts = 0;
+      let importedAssignments = 0;
+
+      const findExistingHelper = (name, email) => {
+        const n = String(name || '').trim().toLowerCase();
+        const e = String(email || '').trim().toLowerCase();
+        return state.helpers.find((h) => {
+          const hn = String(h.name || '').trim().toLowerCase();
+          const he = String(h.email || '').trim().toLowerCase();
+          return hn === n && (!e || !he || he === e);
+        });
+      };
+
+      try {
+        // 1. Helfer importieren (Dubletten anhand Name/E-Mail wiederverwenden)
+        for (const h of inHelpers) {
+          const name = String(h.name || '').trim();
+          if (!name) continue;
+          const email = String(h.email || '').trim();
+          const phone = String(h.phone || '').trim();
+          const existing = findExistingHelper(name, email);
+          if (existing) {
+            helperIdMap.set(h.id, existing.id);
+            continue;
+          }
+          if (state.mode === 'demo') {
+            const newHelper = { id: uid('h'), name, email, phone };
+            state.helpers.push(newHelper);
+            helperIdMap.set(h.id, newHelper.id);
+          } else {
+            const { data, error } = await state.supabase
+              .from('helpers')
+              .insert([{ name, email, phone, owner_id: state.user.id }])
+              .select()
+              .single();
+            if (error) throw error;
+            state.helpers.push(data);
+            helperIdMap.set(h.id, data.id);
+          }
+          importedHelpers++;
+        }
+
+        // 2. Veranstaltungen importieren
+        for (const ev of inEvents) {
+          const title = String(ev.title || '').trim();
+          if (!title || !ev.event_date) continue;
+          const evPayload = {
+            title,
+            event_date: ev.event_date,
+            location: String(ev.location || '').trim(),
+            notes: String(ev.notes || '').trim()
+          };
+          if (state.mode === 'demo') {
+            const newEv = { id: uid('ev'), ...evPayload };
+            state.events.push(newEv);
+            eventIdMap.set(ev.id, newEv.id);
+          } else {
+            const { data, error } = await state.supabase
+              .from('events')
+              .insert([{ ...evPayload, owner_id: state.user.id }])
+              .select()
+              .single();
+            if (error) throw error;
+            state.events.push(data);
+            eventIdMap.set(ev.id, data.id);
+          }
+          importedEvents++;
+        }
+
+        // 3. Schichten importieren
+        for (const sh of inShifts) {
+          const newEventId = eventIdMap.get(sh.event_id);
+          if (!newEventId || !sh.name || !sh.start_time || !sh.end_time) continue;
+          const shPayload = {
+            event_id: newEventId,
+            name: String(sh.name).trim(),
+            location: String(sh.location || '').trim(),
+            start_time: sh.start_time,
+            end_time: sh.end_time,
+            needed_helpers: Number(sh.needed_helpers) || 1
+          };
+          if (state.mode === 'demo') {
+            const newSh = { id: uid('sh'), ...shPayload };
+            state.shifts.push(newSh);
+            shiftIdMap.set(sh.id, newSh.id);
+          } else {
+            const { data, error } = await state.supabase
+              .from('shifts')
+              .insert([{ ...shPayload, owner_id: state.user.id }])
+              .select()
+              .single();
+            if (error) throw error;
+            state.shifts.push(data);
+            shiftIdMap.set(sh.id, data.id);
+          }
+          importedShifts++;
+        }
+
+        // 4. Zuweisungen importieren
+        for (const a of inAssignments) {
+          const newShiftId = shiftIdMap.get(a.shift_id);
+          const newHelperId = helperIdMap.get(a.helper_id);
+          if (!newShiftId || !newHelperId) continue;
+          if (state.mode === 'demo') {
+            const newA = { id: uid('a'), shift_id: newShiftId, helper_id: newHelperId, confirmed: Boolean(a.confirmed) };
+            state.assignments.push(newA);
+          } else {
+            const { data, error } = await state.supabase
+              .from('assignments')
+              .insert([{ shift_id: newShiftId, helper_id: newHelperId, confirmed: Boolean(a.confirmed), owner_id: state.user.id }])
+              .select()
+              .single();
+            if (error) throw error;
+            state.assignments.push(data);
+          }
+          importedAssignments++;
+        }
+
+        if (state.mode === 'demo') saveDemoStore();
+        await loadAllData();
+        showToast(`Import fertig: ${importedEvents} Events, ${importedShifts} Schichten, ${importedHelpers} Helfer, ${importedAssignments} Zuweisungen.`);
+      } catch (err) {
+        console.error(err);
+        showToast(`Import-Fehler: ${err.message || err}`);
+      }
+    }
+
     function exportEventToXLSX(eventId) {
       if (typeof XLSX === 'undefined') {
         showToast('Excel-Bibliothek konnte nicht geladen werden.');
@@ -1473,24 +1730,6 @@
             'Benötigte Helfer': needed,
             Besetzt: assigns.length,
             Bestätigt: confirmedCount,
-            Helfer: '—',
-            'E-Mail': '',
-            Telefon: '',
-            Status: 'Platz frei'
-          });
-        }
-
-        if (assigns.length === 0 && openSlots <= 0) {
-          shiftRows.push({
-            Veranstaltung: ev.title,
-            Datum: formatDateDE(shift.start_time),
-            Schicht: shift.name,
-            'Ort / Station': shift.location || ev.location || '',
-            Beginn: formatTimeDE(shift.start_time),
-            Ende: formatTimeDE(shift.end_time),
-            'Benötigte Helfer': needed,
-            Besetzt: 0,
-            Bestätigt: 0,
             Helfer: '—',
             'E-Mail': '',
             Telefon: '',
@@ -1567,43 +1806,44 @@
       container.innerHTML = evShifts.filter((s) => state.locFilter === 'all' || locOf(s) === state.locFilter).map((shift) => {
         const status = getShiftStatus(shift);
         const shiftAssigns = state.assignments.filter((a) => a.shift_id === shift.id);
-        const assignedHelpers = shiftAssigns.map((a) => helperMap[a.helper_id]).filter(Boolean);
         const isOpen = state.openShiftIds.has(shift.id);
-        const availableHelpers = state.helpers.filter((h) => !shiftAssigns.some((a) => a.helper_id === h.id));
-        const bccHref = assignedHelpers.length > 0 ? buildBccMailto(ev, shift, assignedHelpers) : '';
+        const availableHelpers = state.helpers.filter((h) => {
+          if (shiftAssigns.some((a) => a.helper_id === h.id)) return false;
+          const conflicts = getHelperShiftConflicts(h.id, shift);
+          return !conflicts.some((c) => c.confirmed);
+        });
 
         return `
           <details data-shift-details="${escapeHtml(shift.id)}" ${isOpen ? 'open' : ''} class="border border-slate-200 rounded-2xl bg-slate-50/70 overflow-hidden">
-            <summary class="px-4 py-3.5 flex flex-wrap items-center justify-between gap-2 cursor-pointer select-none bg-white hover:bg-slate-50 transition">
+            <summary class="px-3.5 sm:px-4 py-3 flex flex-wrap items-center justify-between gap-2 cursor-pointer select-none bg-white hover:bg-slate-50 transition">
               <div class="min-w-0">
                 <div class="font-semibold text-sm text-slate-900">${escapeHtml(shift.name)}${shift.location ? ` <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 ml-1">${escapeHtml(shift.location)}</span>` : ''}</div>
                 <div class="text-xs text-slate-500 mt-0.5">${escapeHtml(formatDateTimeDE(shift.start_time))} – ${escapeHtml(formatTimeDE(shift.end_time))} Uhr</div>
               </div>
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="text-xs font-semibold px-2.5 py-1 rounded-full border ${status.badgeClass}">${status.count}/${status.needed} · ${status.confirmedCount} bestätigt</span>
-                ${bccHref ? `<a href="${escapeHtml(bccHref)}" class="no-print px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700">E-Mail an alle (BCC)</a>` : ''}
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-xs font-semibold px-2.5 py-1 rounded-full border ${status.badgeClass}">${status.count}/${status.needed} · ${status.confirmedCount} ✓</span>
               </div>
             </summary>
 
-            <div class="p-4 border-t border-slate-200 space-y-3">
-              <div class="flex flex-wrap items-center justify-between gap-2 no-print">
-                <form data-assign-form="${escapeHtml(shift.id)}" class="flex flex-wrap items-center gap-2">
-                  <select name="helper_id" required class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm max-w-full">
+            <div class="p-3.5 sm:p-4 border-t border-slate-200 space-y-3">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 no-print">
+                <form data-assign-form="${escapeHtml(shift.id)}" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1">
+                  <select name="helper_id" required class="w-full sm:w-auto sm:min-w-[220px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm">
                     <option value="">Helfer auswählen…</option>
                     ${availableHelpers.map((h) => {
                       const conflicts = getHelperShiftConflicts(h.id, shift);
                       const hasConflict = conflicts.length > 0;
                       const label = hasConflict
-                        ? `⚠️ ${h.name} (verplant: ${conflicts[0].name}, ${formatTimeDE(conflicts[0].start_time)}–${formatTimeDE(conflicts[0].end_time)} Uhr)`
+                        ? `⚠️ ${h.name} (verplant: ${conflicts[0].shift.name}, ${formatTimeDE(conflicts[0].shift.start_time)}–${formatTimeDE(conflicts[0].shift.end_time)} Uhr)`
                         : h.name;
                       return `<option value="${escapeHtml(h.id)}"${hasConflict ? ' style="font-weight:600;color:#9a3412;"' : ''}>${escapeHtml(label)}</option>`;
                     }).join('')}
                   </select>
-                  <button type="submit" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white cursor-pointer">Zuweisen</button>
+                  <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white cursor-pointer flex-none">Zuweisen</button>
                 </form>
-                <div class="flex items-center gap-2">
-                  <button type="button" data-edit-shift="${escapeHtml(shift.id)}" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 cursor-pointer">Bearbeiten</button>
-                  <button type="button" data-delete-shift="${escapeHtml(shift.id)}" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 cursor-pointer">Löschen</button>
+                <div class="flex items-center gap-1.5 justify-end">
+                  <button type="button" data-edit-shift="${escapeHtml(shift.id)}" title="Schicht bearbeiten" aria-label="Schicht bearbeiten" class="w-9 h-9 rounded-xl inline-flex items-center justify-center border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 cursor-pointer">${ICONS.edit}</button>
+                  <button type="button" data-delete-shift="${escapeHtml(shift.id)}" title="Schicht löschen" aria-label="Schicht löschen" class="w-9 h-9 rounded-xl inline-flex items-center justify-center border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 cursor-pointer">${ICONS.trash}</button>
                 </div>
               </div>
 
@@ -1612,24 +1852,24 @@
                   const helper = helperMap[a.helper_id];
                   if (!helper) return '';
                   const helperShifts = buildHelperEventShifts(ev.id, helper.id);
-                  const mailHref = buildSingleMailto(ev, helper, helperShifts);
+                  const mailHref = buildSingleMailto(ev, helper, shift, a.id);
                   const waHref = buildWhatsAppHref(ev, shift, helper, a.id);
                   return `
-                    <li class="flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2">
-                      <div class="min-w-0">
-                        <span class="text-sm font-medium text-slate-900">${escapeHtml(helper.name)}</span>
-                        ${helperShifts.length > 1 ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 ml-1">${helperShifts.length} Schichten</span>` : ''}
-                        <span class="text-xs font-semibold px-2 py-0.5 rounded-full border ml-1 ${a.confirmed ? 'status-full-confirmed' : 'bg-amber-50 text-amber-800 border-amber-200'}">${a.confirmed ? 'Bestätigt' : 'Offen'}</span>
+                    <li class="flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2.5">
+                      <div class="min-w-0 flex items-center flex-wrap gap-1.5">
+                        <span class="text-sm font-semibold text-slate-900">${escapeHtml(helper.name)}</span>
+                        ${helperShifts.length > 1 ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">${helperShifts.length} Schichten</span>` : ''}
+                        <span class="text-xs font-semibold px-2 py-0.5 rounded-full border ${a.confirmed ? 'status-full-confirmed' : 'bg-amber-50 text-amber-800 border-amber-200'}">${a.confirmed ? 'Bestätigt' : 'Offen'}</span>
                       </div>
                       <div class="flex items-center gap-1.5 flex-wrap no-print">
                         ${a.confirmed ? '' : `
-                          <button type="button" data-toggle-confirm="${escapeHtml(a.id)}" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white cursor-pointer">Bestätigen</button>
-                          <a href="${escapeHtml(waHref)}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-green-600 hover:bg-green-700 text-white">WhatsApp</a>
-                          <button type="button" data-copy-confirm="${escapeHtml(a.id)}" title="Bestätigungs-Link kopieren" class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 cursor-pointer">Link</button>
-                          <button type="button" data-ics-shift="${escapeHtml(shift.id)}" data-ics-helper="${escapeHtml(helper.id)}" class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 cursor-pointer">.ics${helperShifts.length > 1 ? ` (alle ${helperShifts.length})` : ''}</button>
-                          ${mailHref ? `<a href="${escapeHtml(mailHref)}" class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700">E-Mail</a>` : ''}
+                          <button type="button" data-toggle-confirm="${escapeHtml(a.id)}" title="Einsatz bestätigen" aria-label="Einsatz bestätigen" class="w-9 h-9 rounded-xl inline-flex items-center justify-center bg-emerald-700 hover:bg-emerald-800 text-white cursor-pointer">${ICONS.check}</button>
+                          <a href="${escapeHtml(waHref)}" target="_blank" rel="noopener" title="Per WhatsApp senden" aria-label="Per WhatsApp senden" class="w-9 h-9 rounded-xl inline-flex items-center justify-center bg-green-600 hover:bg-green-700 text-white">${ICONS.whatsapp}</a>
+                          <button type="button" data-copy-confirm="${escapeHtml(a.id)}" title="Bestätigungs-Link kopieren" aria-label="Bestätigungs-Link kopieren" class="w-9 h-9 rounded-xl inline-flex items-center justify-center border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 cursor-pointer">${ICONS.link}</button>
+                          <button type="button" data-ics-shift="${escapeHtml(shift.id)}" data-ics-helper="${escapeHtml(helper.id)}" title="Kalenderdatei (.ics)${helperShifts.length > 1 ? ` (alle ${helperShifts.length} Schichten)` : ''}" aria-label="Kalenderdatei herunterladen" class="w-9 h-9 rounded-xl inline-flex items-center justify-center border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 cursor-pointer">${ICONS.calendar}</button>
+                          ${mailHref ? `<a href="${escapeHtml(mailHref)}" title="E-Mail senden" aria-label="E-Mail senden" class="w-9 h-9 rounded-xl inline-flex items-center justify-center border border-slate-300 bg-white hover:bg-slate-100 text-slate-700">${ICONS.mail}</a>` : ''}
                         `}
-                        <button type="button" data-unassign="${escapeHtml(a.id)}" class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 cursor-pointer">Entfernen</button>
+                        <button type="button" data-unassign="${escapeHtml(a.id)}" title="Helfer aus Schicht entfernen" aria-label="Helfer entfernen" class="w-9 h-9 rounded-xl inline-flex items-center justify-center border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 cursor-pointer">${ICONS.trash}</button>
                       </div>
                     </li>`;
                 }).join('')}
@@ -1668,11 +1908,18 @@
       });
 
       container.querySelectorAll('[data-unassign]').forEach((btn) => {
-        btn.addEventListener('click', async () => {
+        btn.addEventListener('click', () => {
           const id = btn.dataset.unassign;
           const assign = state.assignments.find((a) => a.id === id);
-          if (assign) state.openShiftIds.add(assign.shift_id);
-          await deleteAssignment(id);
+          const helper = assign ? helperMap[assign.helper_id] : null;
+          askDeleteConfirmation(
+            'Helfer aus Schicht entfernen',
+            `Möchten Sie „${helper ? helper.name : 'diesen Helfer'}“ wirklich aus dieser Schicht entfernen?`,
+            async () => {
+              if (assign) state.openShiftIds.add(assign.shift_id);
+              await deleteAssignment(id);
+            }
+          );
         });
       });
 
@@ -1702,8 +1949,16 @@
       });
 
       container.querySelectorAll('[data-delete-shift]').forEach((btn) => {
-        btn.addEventListener('click', async () => {
-          await deleteShift(btn.dataset.deleteShift);
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.deleteShift;
+          const sh = state.shifts.find((s) => s.id === id);
+          askDeleteConfirmation(
+            'Schicht löschen',
+            `Möchten Sie die Schicht „${sh ? sh.name : ''}“ inklusive aller Zuweisungen wirklich löschen?`,
+            async () => {
+              await deleteShift(id);
+            }
+          );
         });
       });
     }
@@ -1715,15 +1970,19 @@
         ul.innerHTML = `<li class="text-sm text-slate-500 px-3.5 py-3">Noch keine Helfer angelegt.</li>`;
         return;
       }
-      ul.innerHTML = state.helpers.map((h) => `
-        <li class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 bg-white hover:bg-slate-50 transition">
-          <div class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 min-w-0">
-            <span class="text-sm font-semibold text-slate-900">${escapeHtml(h.name)}</span>
-            <span class="text-xs text-slate-500">${h.email ? escapeHtml(h.email) : 'Keine E-Mail'}${h.phone ? ` · ${escapeHtml(h.phone)}` : ''}</span>
+      const sortedHelpers = [...state.helpers].sort((a, b) => {
+        const cmp = getLastNameSortKey(a.name).localeCompare(getLastNameSortKey(b.name), 'de');
+        return cmp !== 0 ? cmp : String(a.name || '').localeCompare(String(b.name || ''), 'de');
+      });
+      ul.innerHTML = sortedHelpers.map((h) => `
+        <li class="flex items-center justify-between gap-2 px-3.5 py-2.5 bg-white hover:bg-slate-50 transition">
+          <div class="flex flex-col sm:flex-row sm:items-baseline gap-x-3 gap-y-0.5 min-w-0">
+            <span class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(h.name)}</span>
+            <span class="text-xs text-slate-500 truncate">${h.email ? escapeHtml(h.email) : 'Keine E-Mail'}${h.phone ? ` · ${escapeHtml(h.phone)}` : ''}</span>
           </div>
           <div class="flex items-center gap-1.5 flex-none">
-            <button type="button" data-edit-helper="${escapeHtml(h.id)}" class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 cursor-pointer">Bearbeiten</button>
-            <button type="button" data-delete-helper="${escapeHtml(h.id)}" class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 cursor-pointer">Löschen</button>
+            <button type="button" data-edit-helper="${escapeHtml(h.id)}" title="Helfer bearbeiten" aria-label="Helfer bearbeiten" class="w-8 h-8 rounded-lg inline-flex items-center justify-center border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 cursor-pointer">${ICONS.edit}</button>
+            <button type="button" data-delete-helper="${escapeHtml(h.id)}" title="Helfer löschen" aria-label="Helfer löschen" class="w-8 h-8 rounded-lg inline-flex items-center justify-center border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 cursor-pointer">${ICONS.trash}</button>
           </div>
         </li>`).join('');
 
@@ -1731,153 +1990,16 @@
         btn.addEventListener('click', () => openEditHelperModal(btn.dataset.editHelper));
       });
       ul.querySelectorAll('[data-delete-helper]').forEach((btn) => {
-        btn.addEventListener('click', async () => deleteHelper(btn.dataset.deleteHelper));
-      });
-    }
-
-    function packLanes(items) {
-      const sorted = [...items].sort((a, b) => new Date(a.start_time) - new Date(b.start_time));
-      const lanes = [];
-      sorted.forEach((s) => {
-        const sStart = new Date(s.start_time).getTime();
-        let placed = false;
-        for (const lane of lanes) {
-          const lastEnd = new Date(lane[lane.length - 1].end_time).getTime();
-          if (sStart >= lastEnd) {
-            lane.push(s);
-            placed = true;
-            break;
-          }
-        }
-        if (!placed) lanes.push([s]);
-      });
-      return lanes;
-    }
-
-    function dayKeyOf(iso) {
-      const d = new Date(iso);
-      const p = (n) => String(n).padStart(2, '0');
-      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
-    }
-
-    function groupByDay(shifts, perEvent) {
-      const map = new Map();
-      [...shifts].sort((a, b) => new Date(a.start_time) - new Date(b.start_time)).forEach((s) => {
-        const day = dayKeyOf(s.start_time);
-        const key = perEvent ? `${day}__${s.event_id}` : day;
-        if (!map.has(key)) map.set(key, { day, eventId: s.event_id, shifts: [] });
-        map.get(key).shifts.push(s);
-      });
-      return [...map.values()];
-    }
-
-    function printRoster(shifts) {
-      const names = Object.fromEntries(state.helpers.map((h) => [h.id, h.name]));
-      const rows = [];
-      shifts.forEach((s) => {
-        const assigned = state.assignments.filter((a) => a.shift_id === s.id && names[a.helper_id]);
-        const base = { shift: s.name, loc: s.location || 'Ohne Ort', time: `${formatTimeDE(s.start_time)}–${formatTimeDE(s.end_time)}`, start: new Date(s.start_time).getTime() };
-        assigned.forEach((a) => rows.push({ ...base, name: names[a.helper_id], status: a.confirmed ? 'Bestätigt' : 'Offen' }));
-        const free = (Number(s.needed_helpers) || 1) - assigned.length;
-        if (free > 0) rows.push({ ...base, name: '', status: `${free} ${free === 1 ? 'Platz' : 'Plätze'} frei` });
-      });
-      rows.sort((a, b) => a.start - b.start || (!a.name - !b.name) || a.name.localeCompare(b.name, 'de'));
-      const cells = (list, tag) => list.map((c) => `<${tag}>${escapeHtml(c)}</${tag}>`).join('');
-      return `<table class="g-roster"><thead><tr>${cells(['Name', 'Schicht', 'Ort', 'Zeit', 'Status'], 'th')}</tr></thead>
-        <tbody>${rows.map((r) => `<tr>${cells([r.name || '—', r.shift, r.loc, r.time, r.status], 'td')}</tr>`).join('')}</tbody></table>`;
-    }
-
-    function renderGantt() {
-      const container = $('gantt-container');
-      if (!container) return;
-
-      const shifts = state.shifts.filter((s) => state.ganttFilter === 'all' || s.event_id === state.ganttFilter);
-      if (shifts.length === 0) {
-        container.innerHTML = `<p class="text-sm text-slate-500 py-4">Noch keine Schichten in dieser Auswahl. Legen Sie unter „Veranstaltungen &amp; Schichten“ eine an.</p>`;
-        return;
-      }
-      const eventMap = Object.fromEntries(state.events.map((e) => [e.id, e]));
-      const HOUR = 3600000;
-
-      const compact = false;
-      container.innerHTML = groupByDay(shifts, true).map((block, i, all) => {
-        const newDay = i > 0 && all[i - 1].day !== block.day ? ' g-newday' : '';
-        const stats = block.shifts.map(getShiftStatus);
-        const needed = stats.reduce((n, st) => n + st.needed, 0);
-        const filled = stats.reduce((n, st) => n + Math.min(st.count, st.needed), 0);
-        const missing = needed - filled;
-        const first = new Date(Math.min(...block.shifts.map((s) => new Date(s.start_time))));
-        const last = new Date(Math.max(...block.shifts.map((s) => new Date(s.end_time))));
-        const badge = missing > 0
-          ? `<span class="g-sum status-open">${missing} ${missing === 1 ? 'Platz' : 'Plätze'} frei</span>`
-          : `<span class="g-sum status-full-confirmed">Voll besetzt</span>`;
-        const head = `
-          <div class="g-head">
-            <div>
-              <div class="font-bold">${escapeHtml(formatDateDE(block.day))}</div>
-              <div class="text-xs text-slate-500">${escapeHtml([...new Set(block.shifts.map((s) => eventMap[s.event_id]?.title || 'Veranstaltung'))].join(', '))}, ${formatTimeDE(first)}–${formatTimeDE(last)} Uhr</div>
-            </div>
-            ${badge}
-          </div>`;
-
-        const start = new Date(first);
-        start.setMinutes(0, 0, 0);
-        start.setHours(start.getHours() - 1);
-        const end = new Date(last);
-        if (end.getMinutes() || end.getSeconds()) end.setHours(end.getHours() + 1, 0, 0, 0);
-        end.setHours(end.getHours() + 1);
-        const hours = Math.round((end - start) / HOUR);
-        const span = hours * HOUR;
-        const rowH = compact ? 34 : 54;
-        const every = hours > 30 ? 4 : hours > 14 ? 2 : 1;
-        const step = `--step:${(every / hours) * 100}%`;
-
-        let ticks = '';
-        for (let h = 0; h < hours; h += every) {
-          const t = new Date(start.getTime() + h * HOUR);
-          const nextDay = dayKeyOf(t) !== block.day;
-          ticks += `<span class="g-tick" style="left:${(h / hours) * 100}%">${formatTimeDE(t)}${nextDay ? '<sup>+1</sup>' : ''}</span>`;
-        }
-
-        const stations = new Map();
-        block.shifts.forEach((s) => {
-          const loc = (s.location || 'Ohne Ort').trim();
-          const key = loc.toLowerCase();
-          if (!stations.has(key)) stations.set(key, { loc, shifts: [] });
-          stations.get(key).shifts.push(s);
-        });
-
-        const rows = [...stations.values()].sort((a, b) => a.loc.localeCompare(b.loc, 'de')).map((station) => {
-          const lanes = packLanes(station.shifts);
-          const bars = lanes.map((lane, i) => lane.map((s) => {
-            const st = getShiftStatus(s);
-            const left = ((new Date(s.start_time) - start) / span) * 100;
-            const width = ((new Date(s.end_time) - new Date(s.start_time)) / span) * 100;
-            const time = `${formatTimeDE(s.start_time)}–${formatTimeDE(s.end_time)}`;
-            const info = `${s.name}, ${station.loc}, ${time} Uhr, ${st.count}/${st.needed} besetzt, ${st.confirmedCount} bestätigt`;
-            return `<button type="button" data-gantt-shift="${escapeHtml(s.id)}" title="${escapeHtml(info)}" aria-label="${escapeHtml(info)}" class="g-bar ${st.barClass}" style="left:${left}%;width:${width}%;top:${(compact ? 4 : 6) + i * rowH}px"><b>${escapeHtml(s.name)}</b><span>${time}, ${st.count}/${st.needed} Helfer</span></button>`;
-          }).join('')).join('');
-          return `<div class="g-row"><div class="g-label">${escapeHtml(station.loc)}</div><div class="g-track" style="${step};height:${lanes.length * rowH + (compact ? 4 : 6)}px">${bars}</div></div>`;
-        }).join('');
-
-        return `<div class="g-day${compact ? ' g-compact' : ''}${newDay}">${head}
-          <div class="g-scroll">
-            <div class="gantt-inner" style="min-width:${compact ? 100 + hours * 44 : 132 + Math.max(520, hours * 70)}px">
-              <div class="g-row"><div class="g-label">Station</div><div class="g-track" style="${step};height:32px">${ticks}</div></div>
-              ${rows}
-            </div>
-          </div>${printRoster(block.shifts)}</div>`;
-      }).join('');
-
-      container.querySelectorAll('[data-gantt-shift]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          const sh = state.shifts.find((s) => s.id === btn.dataset.ganttShift);
-          if (!sh) return;
-          state.selectedEventId = sh.event_id;
-          state.openShiftIds.add(sh.id);
-          state.locFilter = 'all';
-          setActiveTab('events');
-          document.querySelector(`[data-shift-details="${CSS.escape(sh.id)}"]`)?.scrollIntoView({ block: 'center' });
+          const id = btn.dataset.deleteHelper;
+          const h = state.helpers.find((x) => x.id === id);
+          askDeleteConfirmation(
+            'Helfer löschen',
+            `Möchten Sie „${h ? h.name : 'diesen Helfer'}“ wirklich aus der Stammliste und allen Schichten entfernen?`,
+            async () => {
+              await deleteHelper(id);
+            }
+          );
         });
       });
     }
@@ -1926,6 +2048,7 @@
 
       if (state.mode === 'demo') saveDemoStore();
       state.selectedEventId = newEvent.id;
+      if (window.innerWidth < 1024) $('new-event-details').open = false;
       showToast('Veranstaltung gespeichert.');
       await loadAllData();
     }
@@ -1952,6 +2075,7 @@
         }
       }
       if (state.mode === 'demo') saveDemoStore();
+      if (window.innerWidth < 1024) $('new-shift-details').open = false;
       showToast('Schicht angelegt.');
       await loadAllData();
     }
@@ -2059,8 +2183,155 @@
       setTimeout(() => document.body.classList.remove('print-shifts', 'print-gantt'), 300);
     }
 
+    function packLanes(items) {
+      const sorted = [...items].sort((a, b) => new Date(a.start_time) - new Date(b.start_time));
+      const lanes = [];
+      sorted.forEach((s) => {
+        const sStart = new Date(s.start_time).getTime();
+        let placed = false;
+        for (const lane of lanes) {
+          const lastEnd = new Date(lane[lane.length - 1].end_time).getTime();
+          if (sStart >= lastEnd) {
+            lane.push(s);
+            placed = true;
+            break;
+          }
+        }
+        if (!placed) lanes.push([s]);
+      });
+      return lanes;
+    }
+
+    function dayKeyOf(iso) {
+      const d = new Date(iso);
+      const p = (n) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+    }
+
+    function groupByDay(shifts, perEvent) {
+      const map = new Map();
+      [...shifts].sort((a, b) => new Date(a.start_time) - new Date(b.start_time)).forEach((s) => {
+        const day = dayKeyOf(s.start_time);
+        const key = perEvent ? `${day}__${s.event_id}` : day;
+        if (!map.has(key)) map.set(key, { day, eventId: s.event_id, shifts: [] });
+        map.get(key).shifts.push(s);
+      });
+      return [...map.values()];
+    }
+
+    function printRoster(shifts) {
+      const names = Object.fromEntries(state.helpers.map((h) => [h.id, h.name]));
+      const rows = [];
+      shifts.forEach((s) => {
+        const assigned = state.assignments.filter((a) => a.shift_id === s.id && names[a.helper_id]);
+        const base = { shift: s.name, loc: s.location || 'Ohne Ort', time: `${formatTimeDE(s.start_time)}–${formatTimeDE(s.end_time)}`, start: new Date(s.start_time).getTime() };
+        assigned.forEach((a) => rows.push({ ...base, name: names[a.helper_id], status: a.confirmed ? 'Bestätigt' : 'Offen' }));
+        const free = (Number(s.needed_helpers) || 1) - assigned.length;
+        if (free > 0) rows.push({ ...base, name: '', status: `${free} ${free === 1 ? 'Platz' : 'Plätze'} frei` });
+      });
+      rows.sort((a, b) => a.start - b.start || (!a.name - !b.name) || a.name.localeCompare(b.name, 'de'));
+      const cells = (list, tag) => list.map((c) => `<${tag}>${escapeHtml(c)}</${tag}>`).join('');
+      return `<table class="g-roster"><thead><tr>${cells(['Name', 'Schicht', 'Ort', 'Zeit', 'Status'], 'th')}</tr></thead>
+        <tbody>${rows.map((r) => `<tr>${cells([r.name || '—', r.shift, r.loc, r.time, r.status], 'td')}</tr>`).join('')}</tbody></table>`;
+    }
+
+    function renderGantt() {
+      const container = $('gantt-container');
+      if (!container) return;
+
+      const shifts = state.shifts.filter((s) => state.ganttFilter === 'all' || s.event_id === state.ganttFilter);
+      if (shifts.length === 0) {
+        container.innerHTML = `<p class="text-sm text-slate-500 py-4">Noch keine Schichten in dieser Auswahl.</p>`;
+        return;
+      }
+      const eventMap = Object.fromEntries(state.events.map((e) => [e.id, e]));
+      const HOUR = 3600000;
+
+      container.innerHTML = groupByDay(shifts, true).map((block, i, all) => {
+        const newDay = i > 0 && all[i - 1].day !== block.day ? ' g-newday' : '';
+        const stats = block.shifts.map(getShiftStatus);
+        const needed = stats.reduce((n, st) => n + st.needed, 0);
+        const filled = stats.reduce((n, st) => n + Math.min(st.count, st.needed), 0);
+        const missing = needed - filled;
+        const first = new Date(Math.min(...block.shifts.map((s) => new Date(s.start_time))));
+        const last = new Date(Math.max(...block.shifts.map((s) => new Date(s.end_time))));
+        const badge = missing > 0
+          ? `<span class="g-sum status-open">${missing} ${missing === 1 ? 'Platz' : 'Plätze'} frei</span>`
+          : `<span class="g-sum status-full-confirmed">Voll besetzt</span>`;
+        const head = `
+          <div class="g-head">
+            <div>
+              <div class="font-bold text-sm sm:text-base">${escapeHtml(formatDateDE(block.day))}</div>
+              <div class="text-xs text-slate-500">${escapeHtml([...new Set(block.shifts.map((s) => eventMap[s.event_id]?.title || 'Veranstaltung'))].join(', '))}, ${formatTimeDE(first)}–${formatTimeDE(last)} Uhr</div>
+            </div>
+            ${badge}
+          </div>`;
+
+        const start = new Date(first);
+        start.setMinutes(0, 0, 0);
+        start.setHours(start.getHours() - 1);
+        const end = new Date(last);
+        if (end.getMinutes() || end.getSeconds()) end.setHours(end.getHours() + 1, 0, 0, 0);
+        end.setHours(end.getHours() + 1);
+        const hours = Math.round((end - start) / HOUR);
+        const span = hours * HOUR;
+        const rowH = 54;
+        const every = hours > 30 ? 4 : hours > 14 ? 2 : 1;
+        const step = `--step:${(every / hours) * 100}%`;
+
+        let ticks = '';
+        for (let h = 0; h < hours; h += every) {
+          const t = new Date(start.getTime() + h * HOUR);
+          const nextDay = dayKeyOf(t) !== block.day;
+          ticks += `<span class="g-tick" style="left:${(h / hours) * 100}%">${formatTimeDE(t)}${nextDay ? '<sup>+1</sup>' : ''}</span>`;
+        }
+
+        const stations = new Map();
+        block.shifts.forEach((s) => {
+          const loc = (s.location || 'Ohne Ort').trim();
+          const key = loc.toLowerCase();
+          if (!stations.has(key)) stations.set(key, { loc, shifts: [] });
+          stations.get(key).shifts.push(s);
+        });
+
+        const rows = [...stations.values()].sort((a, b) => a.loc.localeCompare(b.loc, 'de')).map((station) => {
+          const lanes = packLanes(station.shifts);
+          const bars = lanes.map((lane, i) => lane.map((s) => {
+            const st = getShiftStatus(s);
+            const left = ((new Date(s.start_time) - start) / span) * 100;
+            const width = ((new Date(s.end_time) - new Date(s.start_time)) / span) * 100;
+            const time = `${formatTimeDE(s.start_time)}–${formatTimeDE(s.end_time)}`;
+            const info = `${s.name}, ${station.loc}, ${time} Uhr, ${st.count}/${st.needed} besetzt, ${st.confirmedCount} bestätigt`;
+            return `<button type="button" data-gantt-shift="${escapeHtml(s.id)}" title="${escapeHtml(info)}" aria-label="${escapeHtml(info)}" class="g-bar ${st.barClass}" style="left:${left}%;width:${width}%;top:${6 + i * rowH}px"><b>${escapeHtml(s.name)}</b><span>${time}, ${st.count}/${st.needed} Helfer</span></button>`;
+          }).join('')).join('');
+          return `<div class="g-row"><div class="g-label">${escapeHtml(station.loc)}</div><div class="g-track" style="${step};height:${lanes.length * rowH + 6}px">${bars}</div></div>`;
+        }).join('');
+
+        return `<div class="g-day${newDay}">${head}
+          <div class="g-scroll">
+            <div class="gantt-inner" style="min-width:${132 + Math.max(520, hours * 70)}px">
+              <div class="g-row"><div class="g-label">Station</div><div class="g-track" style="${step};height:32px">${ticks}</div></div>
+              ${rows}
+            </div>
+          </div>${printRoster(block.shifts)}</div>`;
+      }).join('');
+
+      container.querySelectorAll('[data-gantt-shift]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const sh = state.shifts.find((s) => s.id === btn.dataset.ganttShift);
+          if (!sh) return;
+          state.selectedEventId = sh.event_id;
+          state.openShiftIds.add(sh.id);
+          state.locFilter = 'all';
+          setActiveTab('events');
+          document.querySelector(`[data-shift-details="${CSS.escape(sh.id)}"]`)?.scrollIntoView({ block: 'center' });
+        });
+      });
+    }
+
     document.addEventListener('DOMContentLoaded', async () => {
       initTheme();
+      initCollapsibleDefaults();
       $('btn-theme-toggle')?.addEventListener('click', () => {
         applyTheme(document.documentElement.classList.contains('dark') ? 'light' : 'dark');
       });
@@ -2076,17 +2347,23 @@
       // Öffentlicher Bestätigungs-Link (?confirm=...) ohne Login
       const confirmId = new URLSearchParams(window.location.search).get('confirm');
       if (confirmId) {
-        $('auth-view').classList.add('hidden');
-        $('app-view').classList.add('hidden');
-        $('header-actions').classList.add('hidden');
-        $('confirm-view').classList.remove('hidden');
-
+        $('auth-view')?.classList.add('hidden');
+        $('app-view')?.classList.add('hidden');
+        $('header-actions')?.classList.add('hidden');
+        const confirmView = $('confirm-view');
+        if (confirmView) {
+          confirmView.classList.remove('hidden');
+          confirmView.style.display = 'block';
+        }
         const iconEl = $('confirm-view-icon');
         const titleEl = $('confirm-view-title');
         const textEl = $('confirm-view-text');
         const detailsEl = $('confirm-view-details');
+        const actionWrap = $('confirm-view-action-wrap');
+        const submitBtn = $('btn-confirm-submit');
 
         const showResult = (ok, title, text, details) => {
+          if (actionWrap) actionWrap.classList.add('hidden');
           iconEl.textContent = ok ? '✓' : '!';
           iconEl.className = ok
             ? 'w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-800 font-bold text-2xl flex items-center justify-center mx-auto border border-emerald-200'
@@ -2100,79 +2377,112 @@
               <div><strong>Schicht:</strong> ${escapeHtml(details.shift_name)}${details.shift_location ? ` (${escapeHtml(details.shift_location)})` : ''}</div>
               <div><strong>Zeit:</strong> ${escapeHtml(formatDateTimeDE(details.start_time))} – ${escapeHtml(formatTimeDE(details.end_time))} Uhr</div>
             `;
+            const icsWrap = $('confirm-view-ics-wrap');
+            const icsBtn = $('btn-confirm-download-ics');
+            if (icsWrap && icsBtn && details.start_time && details.end_time) {
+              icsWrap.classList.remove('hidden');
+              icsBtn.onclick = () => {
+                downloadShiftICS(
+                  { title: details.event_title, location: details.shift_location || '', notes: '' },
+                  [{ id: confirmId, name: details.shift_name, location: details.shift_location || '', start_time: details.start_time, end_time: details.end_time }],
+                  details.helper_name || 'Helfer'
+                );
+              };
+            }
           }
         };
 
-        try {
-          if (confirmId.startsWith('demo_') || confirmId.startsWith('a_')) {
-            const store = loadDemoStore();
-            const assign = (store.assignments || []).find((a) => a.id === confirmId);
-            if (!assign) {
-              showResult(false, 'Link nicht gefunden', 'Diese Schicht-Zuweisung wurde nicht gefunden oder bereits entfernt.');
-            } else {
-              assign.confirmed = true;
-              localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(store));
-              const shift = (store.shifts || []).find((s) => s.id === assign.shift_id);
-              const ev = shift ? (store.events || []).find((e) => e.id === shift.event_id) : null;
-              const helper = (store.helpers || []).find((h) => h.id === assign.helper_id);
-              showResult(
-                true,
-                'Vielen Dank, dein Einsatz ist bestätigt!',
-                helper ? `Hallo ${helper.name}, wir haben deine Rückmeldung gespeichert.` : 'Deine Rückmeldung wurde gespeichert.',
-                shift && ev ? {
-                  event_title: ev.title,
-                  shift_name: shift.name,
-                  shift_location: shift.location || ev.location || '',
-                  start_time: shift.start_time,
-                  end_time: shift.end_time
-                } : null
-              );
-            }
-          } else if (state.supabase) {
-            const { data, error } = await state.supabase.rpc('confirm_assignment_by_id', { p_assignment_id: confirmId });
-            if (error) throw error;
-            if (!data || !data.ok) {
-              showResult(false, 'Bestätigung nicht möglich', 'Dieser Link ist ungültig oder die Zuweisung wurde entfernt.');
-            } else {
-              showResult(
-                true,
-                'Vielen Dank, dein Einsatz ist bestätigt!',
-                data.helper_name ? `Hallo ${data.helper_name}, wir haben deine Rückmeldung gespeichert.` : 'Deine Rückmeldung wurde gespeichert.',
-                data
-              );
-            }
-          } else {
-            showResult(false, 'Verbindung fehlgeschlagen', 'Die Datenbank konnte nicht erreicht werden. Bitte versuche es später erneut.');
+        const runConfirmation = async () => {
+          if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Wird bestätigt…';
           }
-        } catch (err) {
-          console.error(err);
-          showResult(false, 'Fehler bei der Bestätigung', 'Bitte wende dich kurz an das Orga-Team.');
+          try {
+            if (confirmId.startsWith('demo_') || confirmId.startsWith('a_')) {
+              const store = loadDemoStore();
+              const assign = (store.assignments || []).find((a) => a.id === confirmId);
+              if (!assign) {
+                showResult(false, 'Link nicht gefunden', 'Diese Schicht-Zuweisung wurde nicht gefunden oder bereits entfernt.');
+              } else {
+                assign.confirmed = true;
+                localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(store));
+                const shift = (store.shifts || []).find((s) => s.id === assign.shift_id);
+                const ev = shift ? (store.events || []).find((e) => e.id === shift.event_id) : null;
+                const helper = (store.helpers || []).find((h) => h.id === assign.helper_id);
+                showResult(
+                  true,
+                  'Vielen Dank, dein Einsatz ist bestätigt!',
+                  helper ? `Hallo ${getFirstName(helper.name) || helper.name}, wir haben deine Rückmeldung gespeichert.` : 'Deine Rückmeldung wurde gespeichert.',
+                  shift && ev ? {
+                    helper_name: helper ? helper.name : 'Helfer',
+                    event_title: ev.title,
+                    shift_name: shift.name,
+                    shift_location: shift.location || ev.location || '',
+                    start_time: shift.start_time,
+                    end_time: shift.end_time
+                  } : null
+                );
+              }
+            } else if (state.supabase) {
+              const { data, error } = await state.supabase.rpc('confirm_assignment_by_id', { p_assignment_id: confirmId });
+              if (error) throw error;
+              if (!data || !data.ok) {
+                showResult(false, 'Bestätigung nicht möglich', 'Dieser Link ist ungültig oder die Zuweisung wurde entfernt.');
+              } else {
+                showResult(
+                  true,
+                  'Vielen Dank, dein Einsatz ist bestätigt!',
+                  data.helper_name ? `Hallo ${getFirstName(data.helper_name) || data.helper_name}, wir haben deine Rückmeldung gespeichert.` : 'Deine Rückmeldung wurde gespeichert.',
+                  data
+                );
+              }
+            } else {
+              showResult(false, 'Verbindung fehlgeschlagen', 'Die Datenbank konnte nicht erreicht werden. Bitte versuche es später erneut.');
+            }
+          } catch (err) {
+            console.error(err);
+            showResult(false, 'Fehler bei der Bestätigung', 'Bitte wende dich kurz an das Orga-Team.');
+          }
+        };
+
+        iconEl.textContent = '?';
+        iconEl.className = 'w-12 h-12 rounded-2xl bg-blue-50 text-blue-700 font-bold text-2xl flex items-center justify-center mx-auto border border-blue-200';
+        titleEl.textContent = 'Schicht bestätigen';
+        textEl.textContent = 'Bitte klicke auf den Button, um deinen Einsatz zu bestätigen.';
+        if (confirmId.startsWith('demo_') || confirmId.startsWith('a_')) {
+          const store = loadDemoStore();
+          const assign = (store.assignments || []).find((a) => a.id === confirmId);
+          if (assign) {
+            const shift = (store.shifts || []).find((s) => s.id === assign.shift_id);
+            const ev = shift ? (store.events || []).find((e) => e.id === shift.event_id) : null;
+            if (shift && ev) {
+              detailsEl.classList.remove('hidden');
+              detailsEl.innerHTML = `
+                <div><strong>Veranstaltung:</strong> ${escapeHtml(ev.title)}</div>
+                <div><strong>Schicht:</strong> ${escapeHtml(shift.name)}${shift.location ? ` (${escapeHtml(shift.location)})` : ''}</div>
+                <div><strong>Zeit:</strong> ${escapeHtml(formatDateTimeDE(shift.start_time))} – ${escapeHtml(formatTimeDE(shift.end_time))} Uhr</div>
+              `;
+            }
+          }
+        }
+        if (actionWrap && submitBtn) {
+          actionWrap.classList.remove('hidden');
+          submitBtn.addEventListener('click', runConfirmation);
         }
         return;
       }
 
       if (state.supabase) {
         try {
-          const { data } = await state.supabase.auth.getSession();
-          if (data?.session?.user) {
+          const { data: { session } } = await state.supabase.auth.getSession();
+          if (session?.user) {
             state.mode = 'supabase';
-            state.user = data.session.user;
+            state.user = session.user;
             setAppView();
             await loadAllData();
           } else {
             setAuthView();
           }
-          state.supabase.auth.onAuthStateChange(async (_event, session) => {
-            if (state.mode === 'demo') return;
-            if (session?.user) {
-              state.user = session.user;
-              setAppView();
-              await loadAllData();
-            } else {
-              state.user = null;
-              setAuthView();
-            }
-          });
         } catch (err) {
           console.error(err);
           setAuthView();
@@ -2180,26 +2490,29 @@
       } else {
         setAuthView();
       }
-
-      $('auth-form').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const email = $('auth-email').value.trim();
-        const password = $('auth-password').value;
-        const msg = $('auth-message');
-        msg.textContent = '';
-        if (!state.supabase) {
-          msg.textContent = 'Supabase konnte nicht geladen werden. Bitte Demo-Modus testen.';
-          return;
-        }
-        state.mode = 'supabase';
-        const { data, error } = await state.supabase.auth.signInWithPassword({ email, password });
-        if (error) {
-          msg.textContent = `Anmeldung fehlgeschlagen: ${error.message}`;
-          return;
-        }
-        state.user = data.user;
-        setAppView();
-        await loadAllData();
+      $('btn-delete-event').addEventListener('click', () => {
+        const id = state.selectedEventId;
+        if (!id) return;
+        const ev = state.events.find((e) => e.id === id);
+        askDeleteConfirmation(
+          'Veranstaltung löschen',
+          `Möchten Sie „${ev ? ev.title : 'diese Veranstaltung'}“ inklusive aller Schichten und Zuweisungen wirklich löschen?`,
+          async () => {
+            if (state.mode === 'demo') {
+              const shIds = new Set(state.shifts.filter((s) => s.event_id === id).map((s) => s.id));
+              state.events = state.events.filter((e) => e.id !== id);
+              state.shifts = state.shifts.filter((s) => s.event_id !== id);
+              state.assignments = state.assignments.filter((a) => !shIds.has(a.shift_id));
+              saveDemoStore();
+            } else {
+              const { error } = await state.supabase.from('events').delete().eq('id', id);
+              if (error) return showToast(`Fehler: ${error.message}`);
+            }
+            state.selectedEventId = null;
+            showToast('Veranstaltung gelöscht.');
+            await loadAllData();
+          }
+        );
       });
 
       $('btn-signup').addEventListener('click', async () => {
@@ -2221,6 +2534,27 @@
           return;
         }
         msg.textContent = 'Account angelegt! Sie können sich jetzt anmelden.';
+      });
+
+      $('auth-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const email = $('auth-email').value.trim();
+        const password = $('auth-password').value;
+        const msg = $('auth-message');
+        msg.textContent = '';
+        if (!state.supabase) {
+          msg.textContent = 'Supabase konnte nicht geladen werden.';
+          return;
+        }
+        const { data, error } = await state.supabase.auth.signInWithPassword({ email, password });
+        if (error) {
+          msg.textContent = `Anmeldung fehlgeschlagen: ${error.message}`;
+          return;
+        }
+        state.mode = 'supabase';
+        state.user = data.user;
+        setAppView();
+        await loadAllData();
       });
 
       $('btn-start-demo').addEventListener('click', async () => {
@@ -2300,24 +2634,6 @@
         }
         closeModal($('edit-event-modal'));
         showToast('Veranstaltung aktualisiert.');
-        await loadAllData();
-      });
-
-      $('btn-delete-event').addEventListener('click', async () => {
-        const id = state.selectedEventId;
-        if (!id) return;
-        if (state.mode === 'demo') {
-          const shIds = new Set(state.shifts.filter((s) => s.event_id === id).map((s) => s.id));
-          state.events = state.events.filter((e) => e.id !== id);
-          state.shifts = state.shifts.filter((s) => s.event_id !== id);
-          state.assignments = state.assignments.filter((a) => !shIds.has(a.shift_id));
-          saveDemoStore();
-        } else {
-          const { error } = await state.supabase.from('events').delete().eq('id', id);
-          if (error) return showToast(`Fehler: ${error.message}`);
-        }
-        state.selectedEventId = null;
-        showToast('Veranstaltung gelöscht.');
         await loadAllData();
       });
 
@@ -2416,6 +2732,23 @@
 
       const impressumModal = $('impressum-modal');
       const privacyModal = $('privacy-modal');
+      const confirmDeleteModal = $('confirm-delete-modal');
+
+      $('btn-close-confirm-delete')?.addEventListener('click', () => { pendingDeleteAction = null; closeModal(confirmDeleteModal); });
+      $('btn-cancel-confirm-delete')?.addEventListener('click', () => { pendingDeleteAction = null; closeModal(confirmDeleteModal); });
+      confirmDeleteModal?.addEventListener('click', (e) => {
+        if (e.target === confirmDeleteModal) {
+          pendingDeleteAction = null;
+          closeModal(confirmDeleteModal);
+        }
+      });
+      $('btn-exec-confirm-delete')?.addEventListener('click', async () => {
+        const fn = pendingDeleteAction;
+        pendingDeleteAction = null;
+        closeModal(confirmDeleteModal);
+        if (typeof fn === 'function') await fn();
+      });
+
       $('btn-open-impressum')?.addEventListener('click', () => openModal(impressumModal));
       $('btn-close-impressum-modal')?.addEventListener('click', () => closeModal(impressumModal));
       $('btn-cancel-impressum-modal')?.addEventListener('click', () => closeModal(impressumModal));
@@ -2425,6 +2758,14 @@
       $('btn-close-privacy-modal')?.addEventListener('click', () => closeModal(privacyModal));
       $('btn-cancel-privacy-modal')?.addEventListener('click', () => closeModal(privacyModal));
       privacyModal?.addEventListener('click', (e) => { if (e.target === privacyModal) closeModal(privacyModal); });
+
+      $('btn-export-json')?.addEventListener('click', exportDataToJSON);
+      $('btn-export-json-helpers')?.addEventListener('click', exportDataToJSON);
+      $('input-import-json')?.addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (file) await importDataFromJSON(file);
+        e.target.value = '';
+      });
     });
   </script>
 </body>
