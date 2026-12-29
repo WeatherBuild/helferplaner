@@ -601,6 +601,39 @@
 
       <!-- Tab 1: Veranstaltungen & Schichten -->
       <div id="tab-events" class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start">
+        <!-- KPI-Karten für die ausgewählte Veranstaltung -->
+        <div id="event-stats-bar" class="hidden lg:col-span-12 grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 no-print">
+          <div class="rounded-2xl border p-4 sm:p-5 flex items-center justify-between status-full-confirmed shadow-sm">
+            <div>
+              <p class="text-xs font-bold uppercase tracking-wider opacity-80">Bestätigt</p>
+              <p id="stat-confirmed-val" class="text-2xl sm:text-3xl font-extrabold mt-1">0/0</p>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-white/60 dark:bg-black/20 flex items-center justify-center flex-none">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border p-4 sm:p-5 flex items-center justify-between status-full-unconfirmed shadow-sm">
+            <div>
+              <p class="text-xs font-bold uppercase tracking-wider opacity-80">Offen</p>
+              <p id="stat-unconfirmed-val" class="text-2xl sm:text-3xl font-extrabold mt-1">0/0</p>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-white/60 dark:bg-black/20 flex items-center justify-center flex-none">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border p-4 sm:p-5 flex items-center justify-between status-open shadow-sm">
+            <div>
+              <p class="text-xs font-bold uppercase tracking-wider opacity-80">Frei</p>
+              <p id="stat-free-val" class="text-2xl sm:text-3xl font-extrabold mt-1">0/0</p>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-white/60 dark:bg-black/20 flex items-center justify-center flex-none">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+            </div>
+          </div>
+        </div>
+
         <div id="events-sidebar" class="lg:col-span-4 xl:col-span-4 space-y-4">
           <details id="new-event-details" class="collapsible-card bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
             <summary class="px-4 sm:px-5 py-3.5 sm:py-4 flex items-center justify-between cursor-pointer select-none hover:bg-slate-50 transition">
@@ -1987,12 +2020,15 @@
       const ev = state.events.find((e) => e.id === state.selectedEventId);
       const detail = $('event-detail');
       const placeholder = $('event-placeholder');
+      const statsBar = $('event-stats-bar');
       if (!ev) {
         detail.classList.add('hidden');
+        statsBar?.classList.add('hidden');
         placeholder.classList.remove('hidden');
         return;
       }
       detail.classList.remove('hidden');
+      statsBar?.classList.remove('hidden');
       placeholder.classList.add('hidden');
 
       $('detail-title').textContent = ev.title;
@@ -2005,6 +2041,25 @@
       const evShifts = state.shifts
         .filter((s) => s.event_id === ev.id)
         .sort((a, b) => new Date(a.start_time) - new Date(b.start_time));
+
+      // KPI-Zahlen für die ausgewählte Veranstaltung berechnen
+      let totalNeeded = 0;
+      let totalConfirmed = 0;
+      let totalUnconfirmed = 0;
+      let totalFree = 0;
+      evShifts.forEach((s) => {
+        const needed = Number(s.needed_helpers) || 1;
+        const assigns = state.assignments.filter((a) => a.shift_id === s.id);
+        const confirmed = assigns.filter((a) => a.confirmed).length;
+        const unconfirmed = assigns.length - confirmed;
+        totalNeeded += needed;
+        totalConfirmed += confirmed;
+        totalUnconfirmed += unconfirmed;
+        totalFree += Math.max(0, needed - assigns.length);
+      });
+      if ($('stat-confirmed-val')) $('stat-confirmed-val').textContent = `${totalConfirmed}/${totalNeeded}`;
+      if ($('stat-unconfirmed-val')) $('stat-unconfirmed-val').textContent = `${totalUnconfirmed}/${totalNeeded}`;
+      if ($('stat-free-val')) $('stat-free-val').textContent = `${totalFree}/${totalNeeded}`;
 
       const locOf = (s) => (s.location || '').trim() || 'Ohne Ort';
       const locs = [...new Set(evShifts.map(locOf))].sort((a, b) => a.localeCompare(b, 'de'));
@@ -2826,11 +2881,21 @@
               return;
             }
 
-            listEl.innerHTML = shifts.map((s) => {
+            const openShifts = shifts.filter((s) => {
+              const needed = Number(s.needed_helpers) || 1;
+              const assigned = Number(s.assigned_count) || 0;
+              return assigned < needed;
+            });
+
+            if (openShifts.length === 0) {
+              listEl.innerHTML = `<div class="text-sm font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl p-4">Alle Schichten sind aktuell voll besetzt – vielen Dank für eure Unterstützung!</div>`;
+              return;
+            }
+
+            listEl.innerHTML = openShifts.map((s) => {
               const needed = Number(s.needed_helpers) || 1;
               const assigned = Number(s.assigned_count) || 0;
               const free = Math.max(0, needed - assigned);
-              const isFull = free === 0;
               return `
                 <div class="border border-slate-200 rounded-2xl p-3.5 sm:p-4 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3">
                   <div class="min-w-0">
@@ -2841,20 +2906,17 @@
                     <div class="text-xs text-slate-500 mt-0.5">${escapeHtml(formatDateTimeDE(s.start_time))} – ${escapeHtml(formatTimeDE(s.end_time))} Uhr</div>
                   </div>
                   <div class="flex items-center gap-2 flex-none">
-                    <span class="text-xs font-semibold px-2.5 py-1 rounded-full border ${isFull ? 'status-full-confirmed' : 'status-open'}">
-                      ${isFull ? 'Voll besetzt' : `${free} ${free === 1 ? 'Platz' : 'Plätze'} frei`}
+                    <span class="text-xs font-semibold px-2.5 py-1 rounded-full border status-open">
+                      ${free} ${free === 1 ? 'Platz' : 'Plätze'} frei
                     </span>
-                    ${isFull
-                      ? `<button type="button" disabled class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-200 text-slate-500 cursor-not-allowed">Belegt</button>`
-                      : `<button type="button" data-open-public-signup="${escapeHtml(s.id)}" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white transition cursor-pointer">Eintragen</button>`
-                    }
+                    <button type="button" data-open-public-signup="${escapeHtml(s.id)}" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white transition cursor-pointer">Eintragen</button>
                   </div>
                 </div>`;
             }).join('');
 
             listEl.querySelectorAll('[data-open-public-signup]').forEach((btn) => {
               btn.addEventListener('click', () => {
-                activeSignupShift = shifts.find((x) => x.id === btn.dataset.openPublicSignup);
+                activeSignupShift = openShifts.find((x) => x.id === btn.dataset.openPublicSignup);
                 if (!activeSignupShift) return;
                 shiftInfoEl.innerHTML = `<strong>${escapeHtml(activeSignupShift.name)}</strong>${activeSignupShift.location ? ` (${escapeHtml(activeSignupShift.location)})` : ''}<br />${escapeHtml(formatDateTimeDE(activeSignupShift.start_time))} – ${escapeHtml(formatTimeDE(activeSignupShift.end_time))} Uhr`;
                 formEl.reset();
