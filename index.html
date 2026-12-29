@@ -963,6 +963,56 @@
     </div>
   </div>
 
+  <!-- Modal: Fehler bei öffentlicher Selbsteintragung -->
+  <div id="public-error-modal" class="hidden fixed inset-0 z-[60] bg-slate-900/60 flex items-center justify-center p-4" style="display: none;">
+    <div class="bg-white border border-red-200 rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-xl space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-red-50 border border-red-200 text-red-700 font-bold text-lg flex items-center justify-center flex-none">!</div>
+          <h3 id="public-error-title" class="text-lg font-bold text-slate-900">Eintragung nicht möglich</h3>
+        </div>
+        <button id="btn-close-public-error" type="button" class="px-2.5 py-1 rounded-lg text-sm font-semibold text-slate-500 hover:bg-slate-100 cursor-pointer">✕</button>
+      </div>
+      <p id="public-error-message" class="text-sm text-slate-700 leading-relaxed"></p>
+      <div class="flex justify-end pt-1">
+        <button id="btn-ok-public-error" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-red-600 hover:bg-red-700 text-white cursor-pointer">Verstanden</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Erfolg bei öffentlicher Selbsteintragung -->
+  <div id="public-success-modal" class="hidden fixed inset-0 z-[60] bg-slate-900/60 flex items-center justify-center p-4" style="display: none;">
+    <div class="bg-white border border-emerald-200 rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-xl space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold text-lg flex items-center justify-center flex-none">✓</div>
+          <h3 id="public-success-title" class="text-lg font-bold text-slate-900">Erfolgreich vorgemerkt</h3>
+        </div>
+        <button id="btn-close-public-success" type="button" class="px-2.5 py-1 rounded-lg text-sm font-semibold text-slate-500 hover:bg-slate-100 cursor-pointer">✕</button>
+      </div>
+      <p id="public-success-message" class="text-sm text-slate-700 leading-relaxed"></p>
+      <div id="public-success-details" class="hidden text-xs sm:text-sm text-slate-700 bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1"></div>
+      <div class="flex justify-end pt-1">
+        <button id="btn-ok-public-success" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-700 hover:bg-emerald-800 text-white cursor-pointer">Alles klar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Lösch-Bestätigung -->
+  <div id="confirm-delete-modal" class="hidden fixed inset-0 z-[60] bg-slate-900/60 flex items-center justify-center p-4" style="display: none;">
+    <div class="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <h3 id="confirm-delete-title" class="text-lg font-bold text-slate-900">Löschen bestätigen</h3>
+        <button id="btn-close-confirm-delete" type="button" class="px-2.5 py-1 rounded-lg text-sm font-semibold text-slate-500 hover:bg-slate-100 cursor-pointer">✕</button>
+      </div>
+      <p id="confirm-delete-message" class="text-sm text-slate-700 leading-relaxed"></p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="btn-cancel-confirm-delete" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-100 cursor-pointer">Abbrechen</button>
+        <button id="btn-exec-confirm-delete" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-red-600 hover:bg-red-700 text-white cursor-pointer">Löschen</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal: Impressum -->
   <div id="impressum-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4" style="display: none;">
     <div class="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-xl space-y-4">
@@ -2507,6 +2557,25 @@
         applyTheme(document.documentElement.classList.contains('dark') ? 'light' : 'dark');
       });
 
+      const impressumModal = $('impressum-modal');
+      const privacyModal = $('privacy-modal');
+
+      $('btn-open-flyout')?.addEventListener('click', openFlyout);
+      $('btn-close-flyout')?.addEventListener('click', closeFlyout);
+      $('flyout-backdrop')?.addEventListener('click', closeFlyout);
+      $('flyout-open-privacy')?.addEventListener('click', () => { closeFlyout(); openModal(privacyModal); });
+      $('flyout-open-impressum')?.addEventListener('click', () => { closeFlyout(); openModal(impressumModal); });
+
+      $('btn-open-impressum')?.addEventListener('click', () => openModal(impressumModal));
+      $('btn-close-impressum-modal')?.addEventListener('click', () => closeModal(impressumModal));
+      $('btn-cancel-impressum-modal')?.addEventListener('click', () => closeModal(impressumModal));
+      impressumModal?.addEventListener('click', (e) => { if (e.target === impressumModal) closeModal(impressumModal); });
+
+      $('btn-open-privacy')?.addEventListener('click', () => openModal(privacyModal));
+      $('btn-close-privacy-modal')?.addEventListener('click', () => closeModal(privacyModal));
+      $('btn-cancel-privacy-modal')?.addEventListener('click', () => closeModal(privacyModal));
+      privacyModal?.addEventListener('click', (e) => { if (e.target === privacyModal) closeModal(privacyModal); });
+
       try {
         if (window.supabase && typeof window.supabase.createClient === 'function') {
           state.supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
@@ -2664,8 +2733,44 @@
         const modalEl = $('public-signup-modal');
         const shiftInfoEl = $('public-signup-shift-info');
         const formEl = $('public-signup-form');
+        const errorModalEl = $('public-error-modal');
+        const errorTitleEl = $('public-error-title');
+        const errorMsgEl = $('public-error-message');
+        const successModalEl = $('public-success-modal');
+        const successTitleEl = $('public-success-title');
+        const successMsgEl = $('public-success-message');
+        const successDetailsEl = $('public-success-details');
         let activeSignupShift = null;
         let currentEventData = null;
+
+        const showSignupErrorModal = (title, text) => {
+          if (errorTitleEl) errorTitleEl.textContent = title || 'Eintragung nicht möglich';
+          if (errorMsgEl) errorMsgEl.textContent = text || 'Die Eintragung konnte leider nicht durchgeführt werden.';
+          openModal(errorModalEl);
+        };
+
+        const showSignupSuccessModal = (title, text, shiftObj) => {
+          if (successTitleEl) successTitleEl.textContent = title || 'Erfolgreich vorgemerkt';
+          if (successMsgEl) successMsgEl.textContent = text || '';
+          if (successDetailsEl && shiftObj) {
+            successDetailsEl.classList.remove('hidden');
+            successDetailsEl.innerHTML = `
+              <div><strong>Schicht:</strong> ${escapeHtml(shiftObj.name)}${shiftObj.location ? ` (${escapeHtml(shiftObj.location)})` : ''}</div>
+              <div><strong>Zeit:</strong> ${escapeHtml(formatDateTimeDE(shiftObj.start_time))} – ${escapeHtml(formatTimeDE(shiftObj.end_time))} Uhr</div>
+            `;
+          } else if (successDetailsEl) {
+            successDetailsEl.classList.add('hidden');
+          }
+          openModal(successModalEl);
+        };
+
+        $('btn-close-public-error')?.addEventListener('click', () => closeModal(errorModalEl));
+        $('btn-ok-public-error')?.addEventListener('click', () => closeModal(errorModalEl));
+        errorModalEl?.addEventListener('click', (e) => { if (e.target === errorModalEl) closeModal(errorModalEl); });
+
+        $('btn-close-public-success')?.addEventListener('click', () => closeModal(successModalEl));
+        $('btn-ok-public-success')?.addEventListener('click', () => closeModal(successModalEl));
+        successModalEl?.addEventListener('click', (e) => { if (e.target === successModalEl) closeModal(successModalEl); });
 
         const showSignupMsg = (ok, text) => {
           msgEl.classList.remove('hidden');
@@ -2796,9 +2901,24 @@
                 if (alreadyIn) {
                   res = { ok: false, error: 'duplicate' };
                 } else {
-                  store.assignments.push({ id: uid('a'), shift_id: sh.id, helper_id: helper.id, confirmed: false });
-                  localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(store));
-                  res = { ok: true };
+                  const tStart = new Date(sh.start_time).getTime();
+                  const tEnd = new Date(sh.end_time).getTime();
+                  const conflictShift = (store.assignments || [])
+                    .filter((a) => a.helper_id === helper.id && a.shift_id !== sh.id)
+                    .map((a) => (store.shifts || []).find((x) => x.id === a.shift_id))
+                    .find((other) => {
+                      if (!other) return false;
+                      const oStart = new Date(other.start_time).getTime();
+                      const oEnd = new Date(other.end_time).getTime();
+                      return oStart < tEnd && oEnd > tStart;
+                    });
+                  if (conflictShift) {
+                    res = { ok: false, error: 'conflict', conflict_shift_name: conflictShift.name };
+                  } else {
+                    store.assignments.push({ id: uid('a'), shift_id: sh.id, helper_id: helper.id, confirmed: false });
+                    localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(store));
+                    res = { ok: true };
+                  }
                 }
               }
             } else if (state.supabase) {
@@ -2814,18 +2934,27 @@
 
             closeModal(modalEl);
             if (!res || !res.ok) {
-              if (res?.error === 'full') showSignupMsg(false, 'Diese Schicht ist leider gerade voll geworden und kann nicht doppelt belegt werden.');
-              else if (res?.error === 'duplicate') showSignupMsg(false, 'Du bist bereits für diese Schicht eingetragen.');
-              else showSignupMsg(false, 'Die Eintragung war leider nicht möglich.');
+              if (res?.error === 'full') {
+                showSignupErrorModal('Schicht bereits voll', 'Diese Schicht ist leider gerade voll geworden und kann nicht doppelt belegt werden.');
+              } else if (res?.error === 'duplicate') {
+                showSignupErrorModal('Bereits eingetragen', 'Du bist bereits für diese Schicht eingetragen.');
+              } else if (res?.error === 'conflict') {
+                const cName = res.conflict_shift_name ? ` („${res.conflict_shift_name}“)` : '';
+                showSignupErrorModal('Zeitkonflikt', `Du bist zu diesem Zeitpunkt bereits in einer anderen Schicht${cName} verplant und kannst dich hier nicht doppelt eintragen.`);
+              } else {
+                showSignupErrorModal('Eintragung nicht möglich', 'Die Eintragung war leider nicht möglich. Bitte versuche es später erneut.');
+              }
             } else {
               const savedShift = { ...activeSignupShift };
-              showSignupMsg(true, `Vielen Dank, ${getFirstName(name) || name}! Du bist für „${savedShift.name}“ vorgemerkt. Das Orga-Team wird deinen Einsatz noch kurz bestätigen.`);
+              const successText = `Vielen Dank, ${getFirstName(name) || name}! Du bist für „${savedShift.name}“ vorgemerkt. Das Orga-Team wird deinen Einsatz noch kurz bestätigen.`;
+              showSignupMsg(true, successText);
+              showSignupSuccessModal('Erfolgreich vorgemerkt!', successText, savedShift);
             }
             await loadPublicEvent();
           } catch (err) {
             console.error(err);
             closeModal(modalEl);
-            showSignupMsg(false, 'Fehler bei der Eintragung. Bitte versuche es später erneut.');
+            showSignupErrorModal('Fehler bei der Eintragung', 'Es ist ein Verbindungsfehler aufgetreten. Bitte versuche es später erneut.');
           } finally {
             submitBtn.disabled = false;
             submitBtn.textContent = 'Eintragen';
@@ -2994,15 +3123,10 @@
         setAuthView();
       });
 
-      $('btn-open-flyout')?.addEventListener('click', openFlyout);
-      $('btn-close-flyout')?.addEventListener('click', closeFlyout);
-      $('flyout-backdrop')?.addEventListener('click', closeFlyout);
       $('flyout-nav-events')?.addEventListener('click', () => setActiveTab('events'));
       $('flyout-nav-gantt')?.addEventListener('click', () => setActiveTab('gantt'));
       $('flyout-nav-helpers')?.addEventListener('click', () => setActiveTab('helpers'));
       $('flyout-export-json')?.addEventListener('click', () => { closeFlyout(); exportDataToJSON(); });
-      $('flyout-open-privacy')?.addEventListener('click', () => { closeFlyout(); openModal($('privacy-modal')); });
-      $('flyout-open-impressum')?.addEventListener('click', () => { closeFlyout(); openModal($('impressum-modal')); });
       $('flyout-logout')?.addEventListener('click', () => $('btn-logout')?.click());
 
       $('btn-print-shifts')?.addEventListener('click', () => {
@@ -3193,8 +3317,6 @@
         await loadAllData();
       });
 
-      const impressumModal = $('impressum-modal');
-      const privacyModal = $('privacy-modal');
       const confirmDeleteModal = $('confirm-delete-modal');
 
       $('btn-close-confirm-delete')?.addEventListener('click', () => { pendingDeleteAction = null; closeModal(confirmDeleteModal); });
@@ -3211,16 +3333,6 @@
         closeModal(confirmDeleteModal);
         if (typeof fn === 'function') await fn();
       });
-
-      $('btn-open-impressum')?.addEventListener('click', () => openModal(impressumModal));
-      $('btn-close-impressum-modal')?.addEventListener('click', () => closeModal(impressumModal));
-      $('btn-cancel-impressum-modal')?.addEventListener('click', () => closeModal(impressumModal));
-      impressumModal?.addEventListener('click', (e) => { if (e.target === impressumModal) closeModal(impressumModal); });
-
-      $('btn-open-privacy')?.addEventListener('click', () => openModal(privacyModal));
-      $('btn-close-privacy-modal')?.addEventListener('click', () => closeModal(privacyModal));
-      $('btn-cancel-privacy-modal')?.addEventListener('click', () => closeModal(privacyModal));
-      privacyModal?.addEventListener('click', (e) => { if (e.target === privacyModal) closeModal(privacyModal); });
 
       $('btn-export-json')?.addEventListener('click', exportDataToJSON);
       $('btn-export-json-helpers')?.addEventListener('click', exportDataToJSON);
