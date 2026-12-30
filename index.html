@@ -533,8 +533,8 @@
             </p>
             <ul class="text-sm text-slate-600 space-y-2 pt-2">
               <li class="flex items-start gap-2"><span class="text-blue-600 font-bold">✓</span><span>Veranstaltungen &amp; Schichten inkl. Vorlagen</span></li>
+              <li class="flex items-start gap-2"><span class="text-blue-600 font-bold">✓</span><span>Mehrere Essensspenden pro Event (z. B. Kuchen, Salat)</span></li>
               <li class="flex items-start gap-2"><span class="text-blue-600 font-bold">✓</span><span>Übersichtliches Zeit-Diagramm (auch über Mitternacht)</span></li>
-              <li class="flex items-start gap-2"><span class="text-blue-600 font-bold">✓</span><span>Automatische Konfliktprüfung im Helfer-Dropdown</span></li>
               <li class="flex items-start gap-2"><span class="text-blue-600 font-bold">✓</span><span>WhatsApp-Links, E-Mail-Vorlagen, Kalenderexport (<code>.ics</code>) &amp; Excel-Export (<code>.xlsx</code>)</span></li>
             </ul>
           </div>
@@ -601,34 +601,34 @@
 
       <!-- Tab 1: Veranstaltungen & Schichten -->
       <div id="tab-events" class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start">
-        <!-- KPI-Karten für die ausgewählte Veranstaltung -->
-        <div id="event-stats-bar" class="hidden lg:col-span-12 grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 no-print">
-          <div class="rounded-2xl border p-4 sm:p-5 flex items-center justify-between status-full-confirmed shadow-sm">
-            <div>
-              <p class="text-xs font-bold uppercase tracking-wider opacity-80">Bestätigt</p>
-              <p id="stat-confirmed-val" class="text-2xl sm:text-3xl font-extrabold mt-1">0/0</p>
+        <!-- KPI-Karten für die ausgewählte Veranstaltung (auch auf Handy nebeneinander) -->
+        <div id="event-stats-bar" class="hidden lg:col-span-12 grid grid-cols-3 gap-2 sm:gap-4 no-print">
+          <div class="rounded-2xl border p-2.5 sm:p-5 flex items-center justify-between gap-1 status-full-confirmed shadow-sm">
+            <div class="min-w-0">
+              <p class="text-[10px] sm:text-xs font-bold uppercase tracking-wider opacity-80 truncate">Bestätigt</p>
+              <p id="stat-confirmed-val" class="text-lg sm:text-3xl font-extrabold mt-0.5 sm:mt-1">0/0</p>
             </div>
-            <div class="w-10 h-10 rounded-xl bg-white/60 dark:bg-black/20 flex items-center justify-center flex-none">
+            <div class="hidden sm:flex w-10 h-10 rounded-xl bg-white/60 dark:bg-black/20 items-center justify-center flex-none">
               <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
             </div>
           </div>
 
-          <div class="rounded-2xl border p-4 sm:p-5 flex items-center justify-between status-full-unconfirmed shadow-sm">
-            <div>
-              <p class="text-xs font-bold uppercase tracking-wider opacity-80">Offen</p>
-              <p id="stat-unconfirmed-val" class="text-2xl sm:text-3xl font-extrabold mt-1">0/0</p>
+          <div class="rounded-2xl border p-2.5 sm:p-5 flex items-center justify-between gap-1 status-full-unconfirmed shadow-sm">
+            <div class="min-w-0">
+              <p class="text-[10px] sm:text-xs font-bold uppercase tracking-wider opacity-80 truncate">Offen</p>
+              <p id="stat-unconfirmed-val" class="text-lg sm:text-3xl font-extrabold mt-0.5 sm:mt-1">0/0</p>
             </div>
-            <div class="w-10 h-10 rounded-xl bg-white/60 dark:bg-black/20 flex items-center justify-center flex-none">
+            <div class="hidden sm:flex w-10 h-10 rounded-xl bg-white/60 dark:bg-black/20 items-center justify-center flex-none">
               <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
             </div>
           </div>
 
-          <div class="rounded-2xl border p-4 sm:p-5 flex items-center justify-between status-open shadow-sm">
-            <div>
-              <p class="text-xs font-bold uppercase tracking-wider opacity-80">Frei</p>
-              <p id="stat-free-val" class="text-2xl sm:text-3xl font-extrabold mt-1">0/0</p>
+          <div class="rounded-2xl border p-2.5 sm:p-5 flex items-center justify-between gap-1 status-open shadow-sm">
+            <div class="min-w-0">
+              <p class="text-[10px] sm:text-xs font-bold uppercase tracking-wider opacity-80 truncate">Frei</p>
+              <p id="stat-free-val" class="text-lg sm:text-3xl font-extrabold mt-0.5 sm:mt-1">0/0</p>
             </div>
-            <div class="w-10 h-10 rounded-xl bg-white/60 dark:bg-black/20 flex items-center justify-center flex-none">
+            <div class="hidden sm:flex w-10 h-10 rounded-xl bg-white/60 dark:bg-black/20 items-center justify-center flex-none">
               <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
             </div>
           </div>
@@ -773,6 +773,33 @@
                 </label>
               </div>
               <div id="shifts-container" class="space-y-3"></div>
+            </div>
+
+            <!-- Mehrere Essensspenden-Arten pro Veranstaltung -->
+            <div id="event-donations-section" class="pt-4 border-t border-slate-200 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-sm sm:text-base font-bold text-slate-900">Essensspenden</h3>
+              </div>
+
+              <details id="new-donation-type-details" class="collapsible-card border border-slate-200 rounded-2xl bg-slate-50/70 overflow-hidden no-print">
+                <summary class="px-4 py-2.5 flex items-center justify-between cursor-pointer select-none bg-white hover:bg-slate-50 transition">
+                  <span class="text-xs sm:text-sm font-bold text-slate-900">+ Essensspenden-Art hinzufügen (z. B. Kuchen, Salat)</span>
+                  <svg class="chevron w-4 h-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                </summary>
+                <form id="donation-type-form" class="p-3.5 border-t border-slate-200 flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-end">
+                  <div class="flex-1">
+                    <label for="donation-type-name" class="block text-xs font-semibold text-slate-700 mb-1">Bezeichnung</label>
+                    <input id="donation-type-name" type="text" required placeholder="z. B. Kuchen, Salat, Brezeln" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
+                  <div class="sm:w-32">
+                    <label for="donation-type-needed" class="block text-xs font-semibold text-slate-700 mb-1">Anzahl (Stk.)</label>
+                    <input id="donation-type-needed" type="number" min="1" value="3" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
+                  <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-amber-600 hover:bg-amber-700 text-white transition cursor-pointer flex-none">Hinzufügen</button>
+                </form>
+              </details>
+
+              <div id="event-donations-container" class="space-y-3"></div>
             </div>
           </section>
 
@@ -996,6 +1023,39 @@
     </div>
   </div>
 
+  <!-- Modal: Essensspende eintragen (öffentlich) -->
+  <div id="public-donation-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4" style="display: none;">
+    <div class="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-lg font-bold text-slate-900">Essensspende eintragen</h3>
+        <button id="btn-close-public-donation" type="button" class="px-2.5 py-1 rounded-lg text-sm font-semibold text-slate-500 hover:bg-slate-100 cursor-pointer">✕</button>
+      </div>
+      <p id="public-donation-shift-info" class="text-xs sm:text-sm text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-3"></p>
+      <form id="public-donation-form" class="space-y-3">
+        <div>
+          <label for="public-donation-name" class="block text-xs font-semibold text-slate-700 mb-1">Dein Name *</label>
+          <input id="public-donation-name" type="text" required placeholder="Vor- und Nachname" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label for="public-donation-variant" class="block text-xs font-semibold text-slate-700 mb-1">Variante / Beschreibung *</label>
+          <input id="public-donation-variant" type="text" required placeholder="z. B. Apfelkuchen / Kartoffelsalat" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label for="public-donation-email" class="block text-xs font-semibold text-slate-700 mb-1">E-Mail (optional)</label>
+          <input id="public-donation-email" type="email" placeholder="max@beispiel.de" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label for="public-donation-phone" class="block text-xs font-semibold text-slate-700 mb-1">Telefon (optional)</label>
+          <input id="public-donation-phone" type="tel" placeholder="0170 1234567" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="btn-cancel-public-donation" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-100 cursor-pointer">Abbrechen</button>
+          <button id="btn-submit-public-donation" type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-amber-600 hover:bg-amber-700 text-white cursor-pointer">Spende eintragen</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Modal: Fehler bei öffentlicher Selbsteintragung -->
   <div id="public-error-modal" class="hidden fixed inset-0 z-[60] bg-slate-900/60 flex items-center justify-center p-4" style="display: none;">
     <div class="bg-white border border-red-200 rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-xl space-y-4">
@@ -1008,7 +1068,7 @@
       </div>
       <p id="public-error-message" class="text-sm text-slate-700 leading-relaxed"></p>
       <div class="flex justify-end pt-1">
-        <button id="btn-ok-public-error" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-red-600 hover:bg-red-700 text-white cursor-pointer">Verstanden</button>
+        <button id="btn-ok-public-error" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white cursor-pointer">Verstanden</button>
       </div>
     </div>
   </div>
@@ -1142,7 +1202,7 @@
   <script>
     const SUPABASE_URL = 'https://bhremrffcfwycicsmrcd.supabase.co';
     const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_B4vcQpBYrveMTttfQDpHqg_bYICAKxh';
-    const DEMO_STORAGE_KEY = 'vereins_helferplaner_demo_v2';
+    const DEMO_STORAGE_KEY = 'vereins_helferplaner_demo_v3';
     const THEME_STORAGE_KEY = 'vereins_helferplaner_theme_v1';
 
     const ICONS = {
@@ -1170,6 +1230,8 @@
       shifts: [],
       helpers: [],
       assignments: [],
+      donationTypes: [],
+      donations: [],
       editingEventId: null,
       editingShiftId: null,
       editingHelperId: null
@@ -1381,6 +1443,13 @@
           { id: 'demo_a_3', shift_id: 'demo_sh_2', helper_id: 'demo_h_1', confirmed: false },
           { id: 'demo_a_4', shift_id: 'demo_sh_2', helper_id: 'demo_h_3', confirmed: true },
           { id: 'demo_a_5', shift_id: 'demo_sh_3', helper_id: 'demo_h_2', confirmed: false }
+        ],
+        donationTypes: [
+          { id: 'demo_dt_1', event_id: ev1, name: 'Kuchen', needed_count: 5 },
+          { id: 'demo_dt_2', event_id: ev1, name: 'Salat', needed_count: 3 }
+        ],
+        donations: [
+          { id: 'demo_d_1', event_id: ev1, donation_type_id: 'demo_dt_1', donor_name: 'Anna Beispiel', donor_email: 'anna@beispiel.de', donor_phone: '', variant: 'Apfelkuchen' }
         ]
       };
     }
@@ -1388,7 +1457,12 @@
     function loadDemoStore() {
       try {
         const raw = localStorage.getItem(DEMO_STORAGE_KEY);
-        if (raw) return JSON.parse(raw);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed.donationTypes)) parsed.donationTypes = [];
+          if (!Array.isArray(parsed.donations)) parsed.donations = [];
+          return parsed;
+        }
       } catch (_) {}
       const def = getDefaultDemoData();
       localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(def));
@@ -1400,7 +1474,9 @@
         events: state.events,
         shifts: state.shifts,
         helpers: state.helpers,
-        assignments: state.assignments
+        assignments: state.assignments,
+        donationTypes: state.donationTypes,
+        donations: state.donations
       }));
     }
 
@@ -1502,13 +1578,17 @@
         state.shifts = store.shifts || [];
         state.helpers = store.helpers || [];
         state.assignments = store.assignments || [];
+        state.donationTypes = store.donationTypes || [];
+        state.donations = store.donations || [];
       } else if (state.supabase && state.user) {
         try {
-          const [evRes, shRes, hRes, aRes] = await Promise.all([
+          const [evRes, shRes, hRes, aRes, dtRes, dRes] = await Promise.all([
             state.supabase.from('events').select('*').order('event_date', { ascending: true }),
             state.supabase.from('shifts').select('*').order('start_time', { ascending: true }),
             state.supabase.from('helpers').select('*').order('name', { ascending: true }),
-            state.supabase.from('assignments').select('*')
+            state.supabase.from('assignments').select('*'),
+            state.supabase.from('donation_types').select('*'),
+            state.supabase.from('donations').select('*')
           ]);
           if (evRes.error) throw evRes.error;
           if (shRes.error) throw shRes.error;
@@ -1518,6 +1598,8 @@
           state.shifts = shRes.data || [];
           state.helpers = hRes.data || [];
           state.assignments = aRes.data || [];
+          state.donationTypes = (dtRes && !dtRes.error && Array.isArray(dtRes.data)) ? dtRes.data : [];
+          state.donations = (dRes && !dRes.error && Array.isArray(dRes.data)) ? dRes.data : [];
         } catch (err) {
           console.error(err);
           showToast(`Fehler beim Laden: ${err.message || err}`);
@@ -1594,6 +1676,44 @@
       });
     }
 
+    function renderHelpersList() {
+      const ul = $('helpers-list');
+      if (!ul) return;
+      const sorted = [...state.helpers].sort((a, b) =>
+        getLastNameSortKey(a.name).localeCompare(getLastNameSortKey(b.name), 'de')
+      );
+      if (sorted.length === 0) {
+        ul.innerHTML = `<li class="p-4 text-sm text-slate-500">Noch keine Helfer angelegt.</li>`;
+        return;
+      }
+      ul.innerHTML = sorted.map((h) => `
+        <li class="px-4 py-3 flex items-center justify-between gap-2 bg-white">
+          <div class="min-w-0">
+            <div class="font-semibold text-sm text-slate-900 truncate">${escapeHtml(h.name)}</div>
+            <div class="text-xs text-slate-500 truncate">${[h.email, h.phone].filter(Boolean).map(escapeHtml).join(' · ') || 'Keine Kontaktdaten'}</div>
+          </div>
+          <div class="flex items-center gap-1.5 flex-none no-print">
+            <button type="button" data-edit-helper="${escapeHtml(h.id)}" title="Bearbeiten" aria-label="Helfer bearbeiten" class="w-8 h-8 rounded-lg inline-flex items-center justify-center border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 cursor-pointer">${ICONS.edit}</button>
+            <button type="button" data-delete-helper="${escapeHtml(h.id)}" title="Löschen" aria-label="Helfer löschen" class="w-8 h-8 rounded-lg inline-flex items-center justify-center border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 cursor-pointer">${ICONS.trash}</button>
+          </div>
+        </li>`).join('');
+
+      ul.querySelectorAll('[data-edit-helper]').forEach((btn) => {
+        btn.addEventListener('click', () => openEditHelperModal(btn.dataset.editHelper));
+      });
+      ul.querySelectorAll('[data-delete-helper]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.deleteHelper;
+          const h = state.helpers.find((x) => x.id === id);
+          askDeleteConfirmation(
+            'Helfer löschen',
+            `Möchten Sie „${h ? h.name : 'diesen Helfer'}“ wirklich löschen? Alle Schichtzuweisungen dieser Person werden ebenfalls entfernt.`,
+            async () => { await deleteHelper(id); }
+          );
+        });
+      });
+    }
+
     function buildHelperEventShifts(eventId, helperId) {
       const eventShiftIds = new Set(state.shifts.filter((s) => s.event_id === eventId).map((s) => s.id));
       const helperShiftIds = new Set(
@@ -1612,7 +1732,6 @@
       const loc = shift.location || ev.location || '-';
       const confirmUrl = assignmentId ? buildConfirmUrl(assignmentId) : '';
       const subject = `Dein Helfereinsatz: ${ev.title} – ${shift.name || ''}`;
-
       const body = [
         `Hallo ${getFirstName(helper.name) || helper.name},`,
         '',
@@ -1675,8 +1794,8 @@
       const msg = [
         `Hallo zusammen,`,
         '',
-        `für „${ev.title}“ (${meta}) suchen wir noch Helfer!`,
-        'Über diesen Link könnt ihr die offenen Schichten sehen und euch direkt eintragen:',
+        `für „${ev.title}“ (${meta}) suchen wir noch Helfer & Essensspenden!`,
+        'Über diesen Link könnt ihr die offenen Schichten und Spenden sehen und euch direkt eintragen:',
         url,
         '',
         'Vielen Dank für eure Unterstützung!'
@@ -1739,7 +1858,7 @@
     function exportDataToJSON() {
       const payload = {
         app: 'vereins-helferplaner',
-        version: 1,
+        version: 2,
         exported_at: new Date().toISOString(),
         events: state.events.map(({ id, title, event_date, location, notes }) => ({
           id, title, event_date, location: location || '', notes: notes || ''
@@ -1752,6 +1871,12 @@
         })),
         assignments: state.assignments.map(({ id, shift_id, helper_id, confirmed }) => ({
           id, shift_id, helper_id, confirmed: Boolean(confirmed)
+        })),
+        donationTypes: state.donationTypes.map(({ id, event_id, name, needed_count }) => ({
+          id, event_id, name, needed_count: Number(needed_count) || 1
+        })),
+        donations: state.donations.map(({ id, event_id, donation_type_id, donor_name, donor_email, donor_phone, variant }) => ({
+          id, event_id, donation_type_id: donation_type_id || null, donor_name, donor_email: donor_email || '', donor_phone: donor_phone || '', variant
         }))
       };
 
@@ -1809,7 +1934,6 @@
       };
 
       try {
-        // 1. Helfer importieren (Dubletten anhand Name/E-Mail wiederverwenden)
         for (const h of inHelpers) {
           const name = String(h.name || '').trim();
           if (!name) continue;
@@ -1837,7 +1961,6 @@
           importedHelpers++;
         }
 
-        // 2. Veranstaltungen importieren
         for (const ev of inEvents) {
           const title = String(ev.title || '').trim();
           if (!title || !ev.event_date) continue;
@@ -1864,7 +1987,6 @@
           importedEvents++;
         }
 
-        // 3. Schichten importieren
         for (const sh of inShifts) {
           const newEventId = eventIdMap.get(sh.event_id);
           if (!newEventId || !sh.name || !sh.start_time || !sh.end_time) continue;
@@ -1894,7 +2016,6 @@
           importedShifts++;
         }
 
-        // 4. Zuweisungen importieren
         for (const a of inAssignments) {
           const newShiftId = shiftIdMap.get(a.shift_id);
           const newHelperId = helperIdMap.get(a.helper_id);
@@ -2060,6 +2181,110 @@
       if ($('stat-confirmed-val')) $('stat-confirmed-val').textContent = `${totalConfirmed}/${totalNeeded}`;
       if ($('stat-unconfirmed-val')) $('stat-unconfirmed-val').textContent = `${totalUnconfirmed}/${totalNeeded}`;
       if ($('stat-free-val')) $('stat-free-val').textContent = `${totalFree}/${totalNeeded}`;
+
+      // Mehrere Essensspenden-Arten rendern (inkl. direkter Zuweisung durch den Planer)
+      const donContainer = $('event-donations-container');
+      if (donContainer) {
+        const evTypes = state.donationTypes.filter((dt) => dt.event_id === ev.id);
+        if (evTypes.length === 0) {
+          donContainer.innerHTML = `<p class="text-xs text-slate-500">Noch keine Essensspenden-Arten angelegt (z. B. Kuchen 5 Stk., Salat 3 Stk.).</p>`;
+        } else {
+          const sortedHelpers = [...state.helpers].sort((a, b) => a.name.localeCompare(b.name, 'de'));
+          donContainer.innerHTML = evTypes.map((dt) => {
+            const items = state.donations.filter((d) => d.donation_type_id === dt.id);
+            const needed = Number(dt.needed_count) || 1;
+            const isFull = items.length >= needed;
+            return `
+              <div class="border border-slate-200 rounded-2xl bg-slate-50/70 p-3.5 space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="font-bold text-sm text-slate-900 truncate">${escapeHtml(dt.name)}</span>
+                    <span class="text-xs font-semibold px-2 py-0.5 rounded-full border ${isFull ? 'status-full-confirmed' : 'bg-amber-50 text-amber-800 border-amber-200'}">${items.length}/${needed} Stk.</span>
+                  </div>
+                  <button type="button" data-delete-donation-type="${escapeHtml(dt.id)}" title="Spenden-Art löschen" aria-label="Spenden-Art löschen" class="w-8 h-8 rounded-xl inline-flex items-center justify-center border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 cursor-pointer no-print">${ICONS.trash}</button>
+                </div>
+
+                <form data-assign-donation-form="${escapeHtml(dt.id)}" class="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center no-print">
+                  <select name="helper_id" class="sm:w-44 px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm">
+                    <option value="">Helfer wählen (optional)</option>
+                    ${sortedHelpers.map((h) => `<option value="${escapeHtml(h.id)}">${escapeHtml(h.name)}</option>`).join('')}
+                  </select>
+                  <input name="donor_name" type="text" placeholder="oder Name eingeben" class="flex-1 px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm" />
+                  <input name="variant" type="text" placeholder="Variante (z. B. Apfelkuchen)" class="flex-1 px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm" />
+                  <button type="submit" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-amber-600 hover:bg-amber-700 text-white cursor-pointer flex-none">Zuweisen</button>
+                </form>
+
+                <ul class="space-y-1.5">
+                  ${items.length === 0 ? `<li class="text-xs text-slate-500">Noch keine Zuweisungen.</li>` : items.map((d) => `
+                    <li class="flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs">
+                      <div class="min-w-0">
+                        <span class="font-semibold text-slate-900">${escapeHtml(d.donor_name)}</span>
+                        ${d.variant ? `<span class="text-slate-600"> · ${escapeHtml(d.variant)}</span>` : ''}
+                        ${d.donor_email || d.donor_phone ? `<div class="text-[11px] text-slate-500">${[d.donor_email, d.donor_phone].filter(Boolean).map(escapeHtml).join(' · ')}</div>` : ''}
+                      </div>
+                      <button type="button" data-delete-donation="${escapeHtml(d.id)}" title="Spende entfernen" aria-label="Spende entfernen" class="w-7 h-7 rounded-lg inline-flex items-center justify-center border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 cursor-pointer no-print">${ICONS.trash}</button>
+                    </li>`).join('')}
+                </ul>
+              </div>`;
+          }).join('');
+
+          donContainer.querySelectorAll('[data-delete-donation-type]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const id = btn.dataset.deleteDonationType;
+              const dt = state.donationTypes.find((x) => x.id === id);
+              askDeleteConfirmation(
+                'Spenden-Art löschen',
+                `Möchten Sie „${dt ? dt.name : 'diese Spenden-Art'}“ inklusive aller zugehörigen Eintragungen löschen?`,
+                async () => { await deleteDonationType(id); }
+              );
+            });
+          });
+
+          donContainer.querySelectorAll('[data-delete-donation]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const id = btn.dataset.deleteDonation;
+              askDeleteConfirmation(
+                'Essensspende entfernen',
+                'Möchten Sie diese Essensspende wirklich entfernen?',
+                async () => { await deleteDonation(id); }
+              );
+            });
+          });
+
+          donContainer.querySelectorAll('[data-assign-donation-form]').forEach((form) => {
+            form.addEventListener('submit', async (e) => {
+              e.preventDefault();
+              const dtId = form.dataset.assignDonationForm;
+              const helperId = form.elements.helper_id.value;
+              const manualName = form.elements.donor_name.value.trim();
+              const variant = form.elements.variant.value.trim() || '—';
+              let donorName = manualName;
+              let donorEmail = '';
+              let donorPhone = '';
+              if (helperId) {
+                const h = state.helpers.find((x) => x.id === helperId);
+                if (h) {
+                  donorName = h.name;
+                  donorEmail = h.email || '';
+                  donorPhone = h.phone || '';
+                }
+              }
+              if (!donorName) {
+                showToast('Bitte einen Helfer auswählen oder einen Namen eingeben.');
+                return;
+              }
+              await createDonation({
+                event_id: ev.id,
+                donation_type_id: dtId,
+                donor_name: donorName,
+                donor_email: donorEmail,
+                donor_phone: donorPhone,
+                variant
+              });
+            });
+          });
+        }
+      }
 
       const locOf = (s) => (s.location || '').trim() || 'Ohne Ort';
       const locs = [...new Set(evShifts.map(locOf))].sort((a, b) => a.localeCompare(b, 'de'));
@@ -2237,47 +2462,6 @@
       });
     }
 
-    function renderHelpersList() {
-      const ul = $('helpers-list');
-      if (!ul) return;
-      if (state.helpers.length === 0) {
-        ul.innerHTML = `<li class="text-sm text-slate-500 px-3.5 py-3">Noch keine Helfer angelegt.</li>`;
-        return;
-      }
-      const sortedHelpers = [...state.helpers].sort((a, b) => {
-        const cmp = getLastNameSortKey(a.name).localeCompare(getLastNameSortKey(b.name), 'de');
-        return cmp !== 0 ? cmp : String(a.name || '').localeCompare(String(b.name || ''), 'de');
-      });
-      ul.innerHTML = sortedHelpers.map((h) => `
-        <li class="flex items-center justify-between gap-2 px-3.5 py-2.5 bg-white hover:bg-slate-50 transition">
-          <div class="flex flex-col sm:flex-row sm:items-baseline gap-x-3 gap-y-0.5 min-w-0">
-            <span class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(h.name)}</span>
-            <span class="text-xs text-slate-500 truncate">${h.email ? escapeHtml(h.email) : 'Keine E-Mail'}${h.phone ? ` · ${escapeHtml(h.phone)}` : ''}</span>
-          </div>
-          <div class="flex items-center gap-1.5 flex-none">
-            <button type="button" data-edit-helper="${escapeHtml(h.id)}" title="Helfer bearbeiten" aria-label="Helfer bearbeiten" class="w-8 h-8 rounded-lg inline-flex items-center justify-center border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 cursor-pointer">${ICONS.edit}</button>
-            <button type="button" data-delete-helper="${escapeHtml(h.id)}" title="Helfer löschen" aria-label="Helfer löschen" class="w-8 h-8 rounded-lg inline-flex items-center justify-center border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 cursor-pointer">${ICONS.trash}</button>
-          </div>
-        </li>`).join('');
-
-      ul.querySelectorAll('[data-edit-helper]').forEach((btn) => {
-        btn.addEventListener('click', () => openEditHelperModal(btn.dataset.editHelper));
-      });
-      ul.querySelectorAll('[data-delete-helper]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const id = btn.dataset.deleteHelper;
-          const h = state.helpers.find((x) => x.id === id);
-          askDeleteConfirmation(
-            'Helfer löschen',
-            `Möchten Sie „${h ? h.name : 'diesen Helfer'}“ wirklich aus der Stammliste und allen Schichten entfernen?`,
-            async () => {
-              await deleteHelper(id);
-            }
-          );
-        });
-      });
-    }
-
     async function createEvent(payload, templateEventId) {
       let newEvent = null;
       if (state.mode === 'demo') {
@@ -2401,6 +2585,55 @@
         if (error) return showToast(`Fehler: ${error.message}`);
       }
       showToast('Schicht gelöscht.');
+      await loadAllData();
+    }
+
+    async function createDonationType(payload) {
+      if (state.mode === 'demo') {
+        state.donationTypes.push({ id: uid('dt'), ...payload });
+        saveDemoStore();
+      } else {
+        const { error } = await state.supabase.from('donation_types').insert([{ ...payload, owner_id: state.user.id }]);
+        if (error) return showToast(`Fehler: ${error.message}`);
+      }
+      showToast('Essensspenden-Art angelegt.');
+      await loadAllData();
+    }
+
+    async function deleteDonationType(id) {
+      if (state.mode === 'demo') {
+        state.donationTypes = state.donationTypes.filter((dt) => dt.id !== id);
+        state.donations = state.donations.filter((d) => d.donation_type_id !== id);
+        saveDemoStore();
+      } else {
+        const { error } = await state.supabase.from('donation_types').delete().eq('id', id);
+        if (error) return showToast(`Fehler: ${error.message}`);
+      }
+      showToast('Spenden-Art gelöscht.');
+      await loadAllData();
+    }
+
+    async function createDonation(payload) {
+      if (state.mode === 'demo') {
+        state.donations.push({ id: uid('d'), ...payload });
+        saveDemoStore();
+      } else {
+        const { error } = await state.supabase.from('donations').insert([{ ...payload, owner_id: state.user.id }]);
+        if (error) return showToast(`Fehler: ${error.message}`);
+      }
+      showToast('Essensspende zugewiesen.');
+      await loadAllData();
+    }
+
+    async function deleteDonation(id) {
+      if (state.mode === 'demo') {
+        state.donations = state.donations.filter((d) => d.id !== id);
+        saveDemoStore();
+      } else {
+        const { error } = await state.supabase.from('donations').delete().eq('id', id);
+        if (error) return showToast(`Fehler: ${error.message}`);
+      }
+      showToast('Essensspende entfernt.');
       await loadAllData();
     }
 
@@ -2788,6 +3021,9 @@
         const modalEl = $('public-signup-modal');
         const shiftInfoEl = $('public-signup-shift-info');
         const formEl = $('public-signup-form');
+        const donationModalEl = $('public-donation-modal');
+        const donationInfoEl = $('public-donation-shift-info');
+        const donationFormEl = $('public-donation-form');
         const errorModalEl = $('public-error-modal');
         const errorTitleEl = $('public-error-title');
         const errorMsgEl = $('public-error-message');
@@ -2796,6 +3032,7 @@
         const successMsgEl = $('public-success-message');
         const successDetailsEl = $('public-success-details');
         let activeSignupShift = null;
+        let activeDonationType = null;
         let currentEventData = null;
 
         const showSignupErrorModal = (title, text) => {
@@ -2854,7 +3091,15 @@
                     needed_helpers: Number(s.needed_helpers) || 1,
                     assigned_count: (store.assignments || []).filter((a) => a.shift_id === s.id).length
                   }));
-                payload = { ok: true, event: ev, shifts: evShifts };
+                const evDonationTypes = (store.donationTypes || [])
+                  .filter((dt) => dt.event_id === ev.id)
+                  .map((dt) => ({
+                    id: dt.id,
+                    name: dt.name,
+                    needed_count: Number(dt.needed_count) || 1,
+                    assigned_count: (store.donations || []).filter((d) => d.donation_type_id === dt.id).length
+                  }));
+                payload = { ok: true, event: ev, shifts: evShifts, donation_types: evDonationTypes };
               }
             } else if (state.supabase) {
               const { data, error } = await state.supabase.rpc('get_public_event_signup', { p_event_id: signupEventId });
@@ -2876,23 +3121,32 @@
             notesEl.textContent = payload.event.notes || '';
 
             const shifts = payload.shifts || [];
-            if (shifts.length === 0) {
-              listEl.innerHTML = `<p class="text-sm text-slate-500">Für diese Veranstaltung sind noch keine Schichten angelegt.</p>`;
+            const openShifts = shifts.filter((s) => (Number(s.assigned_count) || 0) < (Number(s.needed_helpers) || 1));
+
+            const donationTypes = payload.donation_types || [];
+            const openDonationTypes = donationTypes.filter((dt) => (Number(dt.assigned_count) || 0) < (Number(dt.needed_count) || 1));
+
+            if (openShifts.length === 0 && openDonationTypes.length === 0) {
+              listEl.innerHTML = `<div class="text-sm font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl p-4">Alle Schichten und Essensspenden sind aktuell voll besetzt – vielen Dank für eure Unterstützung!</div>`;
               return;
             }
 
-            const openShifts = shifts.filter((s) => {
-              const needed = Number(s.needed_helpers) || 1;
-              const assigned = Number(s.assigned_count) || 0;
-              return assigned < needed;
+            let html = '';
+            openDonationTypes.forEach((dt) => {
+              const needed = Number(dt.needed_count) || 1;
+              const assigned = Number(dt.assigned_count) || 0;
+              const free = Math.max(0, needed - assigned);
+              html += `
+                <div class="border border-amber-200 rounded-2xl p-3.5 sm:p-4 bg-amber-50 flex flex-wrap items-center justify-between gap-3">
+                  <div class="min-w-0">
+                    <div class="font-semibold text-sm text-amber-900">Essensspende: ${escapeHtml(dt.name)}</div>
+                    <div class="text-xs text-amber-800 mt-0.5">${free} von ${needed} noch offen</div>
+                  </div>
+                  <button type="button" data-open-donation-type="${escapeHtml(dt.id)}" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white transition cursor-pointer">Spende eintragen</button>
+                </div>`;
             });
 
-            if (openShifts.length === 0) {
-              listEl.innerHTML = `<div class="text-sm font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl p-4">Alle Schichten sind aktuell voll besetzt – vielen Dank für eure Unterstützung!</div>`;
-              return;
-            }
-
-            listEl.innerHTML = openShifts.map((s) => {
+            html += openShifts.map((s) => {
               const needed = Number(s.needed_helpers) || 1;
               const assigned = Number(s.assigned_count) || 0;
               const free = Math.max(0, needed - assigned);
@@ -2913,6 +3167,19 @@
                   </div>
                 </div>`;
             }).join('');
+
+            listEl.innerHTML = html;
+
+            listEl.querySelectorAll('[data-open-donation-type]').forEach((btn) => {
+              btn.addEventListener('click', () => {
+                activeDonationType = openDonationTypes.find((x) => x.id === btn.dataset.openDonationType);
+                if (!activeDonationType) return;
+                const free = Math.max(0, (Number(activeDonationType.needed_count) || 1) - (Number(activeDonationType.assigned_count) || 0));
+                donationInfoEl.innerHTML = `<strong>${escapeHtml(activeDonationType.name)}</strong> für „${escapeHtml(payload.event.title)}“<br />${free} von ${activeDonationType.needed_count} noch offen`;
+                donationFormEl.reset();
+                openModal(donationModalEl);
+              });
+            });
 
             listEl.querySelectorAll('[data-open-public-signup]').forEach((btn) => {
               btn.addEventListener('click', () => {
@@ -2937,13 +3204,13 @@
         formEl?.addEventListener('submit', async (e) => {
           e.preventDefault();
           if (!activeSignupShift) return;
-          const name = $('public-signup-name').value.trim();
-          const email = $('public-signup-email').value.trim();
-          const phone = $('public-signup-phone').value.trim();
-          if (!name) return;
+          const helperName = $('public-signup-name').value.trim();
+          const helperEmail = $('public-signup-email').value.trim();
+          const helperPhone = $('public-signup-phone').value.trim();
+          if (!helperName) return;
           const submitBtn = $('btn-submit-public-signup');
           submitBtn.disabled = true;
-          submitBtn.textContent = 'Wird eingetragen…';
+          submitBtn.textContent = 'Wird gespeichert…';
 
           try {
             let res = null;
@@ -2954,41 +3221,26 @@
               if (!sh || existingCount >= (Number(sh.needed_helpers) || 1)) {
                 res = { ok: false, error: 'full' };
               } else {
-                let helper = (store.helpers || []).find((h) => h.name.trim().toLowerCase() === name.toLowerCase() && (!email || !h.email || h.email.trim().toLowerCase() === email.toLowerCase()));
+                let helper = (store.helpers || []).find((h) => h.name.toLowerCase() === helperName.toLowerCase());
                 if (!helper) {
-                  helper = { id: uid('h'), name, email, phone };
+                  helper = { id: uid('h'), name: helperName, email: helperEmail, phone: helperPhone };
                   store.helpers.push(helper);
                 }
-                const alreadyIn = (store.assignments || []).some((a) => a.shift_id === sh.id && a.helper_id === helper.id);
-                if (alreadyIn) {
+                const alreadyInShift = (store.assignments || []).some((a) => a.shift_id === sh.id && a.helper_id === helper.id);
+                if (alreadyInShift) {
                   res = { ok: false, error: 'duplicate' };
                 } else {
-                  const tStart = new Date(sh.start_time).getTime();
-                  const tEnd = new Date(sh.end_time).getTime();
-                  const conflictShift = (store.assignments || [])
-                    .filter((a) => a.helper_id === helper.id && a.shift_id !== sh.id)
-                    .map((a) => (store.shifts || []).find((x) => x.id === a.shift_id))
-                    .find((other) => {
-                      if (!other) return false;
-                      const oStart = new Date(other.start_time).getTime();
-                      const oEnd = new Date(other.end_time).getTime();
-                      return oStart < tEnd && oEnd > tStart;
-                    });
-                  if (conflictShift) {
-                    res = { ok: false, error: 'conflict', conflict_shift_name: conflictShift.name };
-                  } else {
-                    store.assignments.push({ id: uid('a'), shift_id: sh.id, helper_id: helper.id, confirmed: false });
-                    localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(store));
-                    res = { ok: true };
-                  }
+                  store.assignments.push({ id: uid('a'), shift_id: sh.id, helper_id: helper.id, confirmed: false });
+                  localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(store));
+                  res = { ok: true };
                 }
               }
             } else if (state.supabase) {
               const { data, error } = await state.supabase.rpc('self_assign_to_shift', {
                 p_shift_id: activeSignupShift.id,
-                p_name: name,
-                p_email: email,
-                p_phone: phone
+                p_helper_name: helperName,
+                p_helper_email: helperEmail,
+                p_helper_phone: helperPhone
               });
               if (error) throw error;
               res = data;
@@ -2997,18 +3249,17 @@
             closeModal(modalEl);
             if (!res || !res.ok) {
               if (res?.error === 'full') {
-                showSignupErrorModal('Schicht bereits voll', 'Diese Schicht ist leider gerade voll geworden und kann nicht doppelt belegt werden.');
+                showSignupErrorModal('Schicht bereits voll', 'Diese Schicht ist leider inzwischen voll besetzt.');
               } else if (res?.error === 'duplicate') {
-                showSignupErrorModal('Bereits eingetragen', 'Du bist bereits für diese Schicht eingetragen.');
+                showSignupErrorModal('Bereits eingetragen', 'Du bist für diese Schicht bereits eingetragen.');
               } else if (res?.error === 'conflict') {
-                const cName = res.conflict_shift_name ? ` („${res.conflict_shift_name}“)` : '';
-                showSignupErrorModal('Zeitkonflikt', `Du bist zu diesem Zeitpunkt bereits in einer anderen Schicht${cName} verplant und kannst dich hier nicht doppelt eintragen.`);
+                showSignupErrorModal('Zeitkonflikt', 'Du bist zu dieser Uhrzeit bereits in einer anderen Schicht eingeteilt.');
               } else {
-                showSignupErrorModal('Eintragung nicht möglich', 'Die Eintragung war leider nicht möglich. Bitte versuche es später erneut.');
+                showSignupErrorModal('Eintragung nicht möglich', 'Die Eintragung konnte leider nicht gespeichert werden.');
               }
             } else {
               const savedShift = { ...activeSignupShift };
-              const successText = `Vielen Dank, ${getFirstName(name) || name}! Du bist für „${savedShift.name}“ vorgemerkt. Das Orga-Team wird deinen Einsatz noch kurz bestätigen.`;
+              const successText = `Vielen Dank, ${getFirstName(helperName) || helperName}! Du bist für „${savedShift.name}“ vorgemerkt. Das Orga-Team bestätigt deinen Einsatz in Kürze.`;
               showSignupMsg(true, successText);
               showSignupSuccessModal('Erfolgreich vorgemerkt!', successText, savedShift);
             }
@@ -3016,10 +3267,85 @@
           } catch (err) {
             console.error(err);
             closeModal(modalEl);
-            showSignupErrorModal('Fehler bei der Eintragung', 'Es ist ein Verbindungsfehler aufgetreten. Bitte versuche es später erneut.');
+            const detail = err?.message || err?.error_description || '';
+            showSignupErrorModal('Fehler beim Speichern', detail ? `Fehler: ${detail}` : 'Es ist ein Verbindungsfehler aufgetreten. Bitte versuche es später erneut.');
           } finally {
             submitBtn.disabled = false;
             submitBtn.textContent = 'Eintragen';
+          }
+        });
+
+        $('btn-close-public-donation')?.addEventListener('click', () => closeModal(donationModalEl));
+        $('btn-cancel-public-donation')?.addEventListener('click', () => closeModal(donationModalEl));
+        donationModalEl?.addEventListener('click', (e) => { if (e.target === donationModalEl) closeModal(donationModalEl); });
+
+        donationFormEl?.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          if (!currentEventData || !activeDonationType) return;
+          const donorName = $('public-donation-name').value.trim();
+          const variant = $('public-donation-variant').value.trim();
+          const donorEmail = $('public-donation-email').value.trim();
+          const donorPhone = $('public-donation-phone').value.trim();
+          if (!donorName || !variant) return;
+          const submitBtn = $('btn-submit-public-donation');
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'Wird gespeichert…';
+
+          try {
+            let res = null;
+            if (signupEventId.startsWith('demo_') || signupEventId.startsWith('ev_')) {
+              const store = loadDemoStore();
+              if (!Array.isArray(store.donations)) store.donations = [];
+              const dt = (store.donationTypes || []).find((x) => x.id === activeDonationType.id);
+              const existingCount = store.donations.filter((d) => d.donation_type_id === activeDonationType.id).length;
+              if (!dt || existingCount >= (Number(dt.needed_count) || 1)) {
+                res = { ok: false, error: 'full' };
+              } else {
+                store.donations.push({
+                  id: uid('d'),
+                  event_id: currentEventData.id,
+                  donation_type_id: dt.id,
+                  donor_name: donorName,
+                  donor_email: donorEmail,
+                  donor_phone: donorPhone,
+                  variant
+                });
+                localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(store));
+                res = { ok: true };
+              }
+            } else if (state.supabase) {
+              const { data, error } = await state.supabase.rpc('self_assign_event_donation', {
+                p_donation_type_id: activeDonationType.id,
+                p_donor_name: donorName,
+                p_variant: variant,
+                p_donor_email: donorEmail,
+                p_donor_phone: donorPhone
+              });
+              if (error) throw error;
+              res = data;
+            }
+
+            closeModal(donationModalEl);
+            if (!res || !res.ok) {
+              if (res?.error === 'full') {
+                showSignupErrorModal('Bereits vollständig', 'Für diese Essensspende werden leider keine weiteren Einträge mehr benötigt.');
+              } else {
+                showSignupErrorModal('Eintragung nicht möglich', 'Die Essensspende konnte leider nicht gespeichert werden.');
+              }
+            } else {
+              const successText = `Vielen Dank, ${getFirstName(donorName) || donorName}! Deine Spende (${activeDonationType.name}: ${variant}) wurde für „${currentEventData.title}“ eingetragen.`;
+              showSignupMsg(true, successText);
+              showSignupSuccessModal('Spende eingetragen!', successText, null);
+            }
+            await loadPublicEvent();
+          } catch (err) {
+            console.error(err);
+            closeModal(donationModalEl);
+            const detail = err?.message || err?.error_description || '';
+            showSignupErrorModal('Fehler beim Speichern', detail ? `Fehler: ${detail}` : 'Es ist ein Verbindungsfehler aufgetreten. Bitte versuche es später erneut.');
+          } finally {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Spende eintragen';
           }
         });
 
@@ -3052,6 +3378,7 @@
       } else {
         setAuthView();
       }
+
       $('btn-delete-event').addEventListener('click', () => {
         const id = state.selectedEventId;
         if (!id) return;
@@ -3065,6 +3392,8 @@
               state.events = state.events.filter((e) => e.id !== id);
               state.shifts = state.shifts.filter((s) => s.event_id !== id);
               state.assignments = state.assignments.filter((a) => !shIds.has(a.shift_id));
+              state.donationTypes = state.donationTypes.filter((dt) => dt.event_id !== id);
+              state.donations = state.donations.filter((d) => d.event_id !== id);
               saveDemoStore();
             } else {
               const { error } = await state.supabase.from('events').delete().eq('id', id);
@@ -3216,6 +3545,21 @@
         const tplId = $('event-template').value;
         await createEvent(payload, tplId);
         e.target.reset();
+      });
+
+      $('donation-type-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!state.selectedEventId) return;
+        const name = $('donation-type-name').value.trim();
+        const needed = Number($('donation-type-needed').value) || 1;
+        if (!name) return;
+        await createDonationType({
+          event_id: state.selectedEventId,
+          name,
+          needed_count: needed
+        });
+        e.target.reset();
+        $('donation-type-needed').value = '3';
       });
 
       $('btn-edit-event').addEventListener('click', openEditEventModal);
@@ -3380,7 +3724,6 @@
       });
 
       const confirmDeleteModal = $('confirm-delete-modal');
-
       $('btn-close-confirm-delete')?.addEventListener('click', () => { pendingDeleteAction = null; closeModal(confirmDeleteModal); });
       $('btn-cancel-confirm-delete')?.addEventListener('click', () => { pendingDeleteAction = null; closeModal(confirmDeleteModal); });
       confirmDeleteModal?.addEventListener('click', (e) => {
