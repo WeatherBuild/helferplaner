@@ -277,6 +277,7 @@
     }
 
     .g-roster { display: none; }
+    #donations-print-view { display: none; }
 
     /* Flyout-Menü (Off-Canvas-Drawer) */
     #flyout-backdrop {
@@ -339,11 +340,11 @@
         display: none !important;
       }
       main { max-width: 100% !important; padding: 0 !important; }
-      body.print-shifts #tab-gantt,
-      body.print-shifts #tab-helpers,
-      body.print-shifts #events-sidebar { display: none !important; }
-      body.print-shifts #event-detail-col { grid-column: span 12 / span 12 !important; width: 100% !important; }
-      body.print-shifts details[data-shift-details] > div { display: block !important; }
+      body.print-donations #app-view,
+      body.print-donations #auth-view,
+      body.print-donations #confirm-view,
+      body.print-donations #signup-view { display: none !important; }
+      body.print-donations #donations-print-view { display: block !important; }
       body.print-gantt #tab-events,
       body.print-gantt #tab-helpers { display: none !important; }
       body.print-gantt #tab-gantt { display: block !important; }
@@ -367,7 +368,10 @@
           VH
         </div>
         <div class="min-w-0">
-          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 truncate">Vereins-Helferplaner</h1>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 truncate">Vereins-Helferplaner</h1>
+            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200 tabular-nums">v261231.02</span>
+          </div>
           <p class="text-xs text-slate-500 hidden sm:block">Planer-Workspace · Schichten, Zeit-Diagramm &amp; .ics-Export</p>
         </div>
       </div>
@@ -422,9 +426,9 @@
 
       <div id="flyout-tools" class="hidden space-y-1">
         <p class="px-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Werkzeuge</p>
-        <button id="btn-print-shifts" type="button" class="w-full text-left px-3 py-2 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-100 flex items-center gap-2.5 cursor-pointer">
+        <button id="btn-print-donations" type="button" class="w-full text-left px-3 py-2 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-100 flex items-center gap-2.5 cursor-pointer">
           <svg class="w-4 h-4 flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-          <span>Schichten drucken</span>
+          <span>Essensspenden drucken</span>
         </button>
         <button id="btn-print-gantt" type="button" class="w-full text-left px-3 py-2 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-100 flex items-center gap-2.5 cursor-pointer">
           <svg class="w-4 h-4 flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
@@ -464,6 +468,9 @@
 
   <!-- Hauptbereich -->
   <main id="app-main" class="max-w-full w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 flex-1">
+
+    <!-- Druckansicht für Essensspenden -->
+    <section id="donations-print-view" class="space-y-4"></section>
 
     <!-- Öffentliche Schicht-Bestätigung per Link (z. B. aus WhatsApp) -->
     <section id="confirm-view" class="hidden max-w-lg mx-auto py-8">
@@ -1791,11 +1798,18 @@
     function buildPublicSignupWhatsAppHref(ev) {
       const url = buildPublicSignupUrl(ev.id);
       const meta = `${formatDateDE(ev.event_date)}${ev.location ? ` · ${ev.location}` : ''}`;
+      const hasDonations = state.donationTypes.some((dt) => dt.event_id === ev.id);
+      const line1 = hasDonations
+        ? `für „${ev.title}“ (${meta}) suchen wir noch Helfer & Essensspenden!`
+        : `für „${ev.title}“ (${meta}) suchen wir noch Helfer!`;
+      const line2 = hasDonations
+        ? 'Über diesen Link könnt ihr die offenen Schichten und Essensspenden sehen und euch direkt eintragen:'
+        : 'Über diesen Link könnt ihr die offenen Schichten sehen und euch direkt eintragen:';
       const msg = [
         `Hallo zusammen,`,
         '',
-        `für „${ev.title}“ (${meta}) suchen wir noch Helfer & Essensspenden!`,
-        'Über diesen Link könnt ihr die offenen Schichten und Spenden sehen und euch direkt eintragen:',
+        line1,
+        line2,
         url,
         '',
         'Vielen Dank für eure Unterstützung!'
@@ -2685,11 +2699,57 @@
       openModal($('edit-helper-modal'));
     }
 
+    function printDonations() {
+      const ev = state.events.find((e) => e.id === state.selectedEventId);
+      const view = $('donations-print-view');
+      if (!ev || !view) {
+        showToast('Bitte zuerst eine Veranstaltung auswählen.');
+        return;
+      }
+      const evTypes = state.donationTypes.filter((dt) => dt.event_id === ev.id);
+      const rows = [];
+      evTypes.forEach((dt) => {
+        const items = state.donations.filter((d) => d.donation_type_id === dt.id);
+        items.forEach((d) => {
+          rows.push({
+            type: dt.name || '—',
+            variant: d.variant || '—',
+            name: d.donor_name || '—'
+          });
+        });
+        const open = Math.max(0, (Number(dt.needed_count) || 1) - items.length);
+        for (let i = 0; i < open; i++) {
+          rows.push({ type: dt.name || '—', variant: '—', name: '(noch frei)' });
+        }
+      });
+
+      const tableRows = rows.length
+        ? rows.map((r) => `<tr><td style="padding:6px 10px;border:1px solid #cbd5e1;">${escapeHtml(r.type)}</td><td style="padding:6px 10px;border:1px solid #cbd5e1;">${escapeHtml(r.variant)}</td><td style="padding:6px 10px;border:1px solid #cbd5e1;">${escapeHtml(r.name)}</td></tr>`).join('')
+        : `<tr><td colspan="3" style="padding:10px;border:1px solid #cbd5e1;text-align:center;">Keine Essensspenden angelegt.</td></tr>`;
+
+      view.innerHTML = `
+        <div style="margin-bottom:16px;">
+          <h2 style="font-size:20px;font-weight:700;margin:0;">Essensspenden: ${escapeHtml(ev.title)}</h2>
+          <p style="font-size:12px;color:#475569;margin:4px 0 0;">${escapeHtml(formatDateDE(ev.event_date))}${ev.location ? ` · ${escapeHtml(ev.location)}` : ''}</p>
+        </div>
+        <table style="width:100%;border-collapse:collapse;font-size:12px;">
+          <thead>
+            <tr style="background:#f1f5f9;">
+              <th style="text-align:left;padding:7px 10px;border:1px solid #cbd5e1;">Bezeichnung</th>
+              <th style="text-align:left;padding:7px 10px;border:1px solid #cbd5e1;">Variante</th>
+              <th style="text-align:left;padding:7px 10px;border:1px solid #cbd5e1;">Name</th>
+            </tr>
+          </thead>
+          <tbody>${tableRows}</tbody>
+        </table>`;
+      printSection('print-donations');
+    }
+
     function printSection(mode) {
-      document.body.classList.remove('print-shifts', 'print-gantt');
+      document.body.classList.remove('print-donations', 'print-gantt');
       document.body.classList.add(mode);
       window.print();
-      setTimeout(() => document.body.classList.remove('print-shifts', 'print-gantt'), 300);
+      setTimeout(() => document.body.classList.remove('print-donations', 'print-gantt'), 300);
     }
 
     function packLanes(items) {
@@ -2738,10 +2798,17 @@
         const free = (Number(s.needed_helpers) || 1) - assigned.length;
         if (free > 0) rows.push({ ...base, name: '', status: `${free} ${free === 1 ? 'Platz' : 'Plätze'} frei` });
       });
-      rows.sort((a, b) => a.start - b.start || (!a.name - !b.name) || a.name.localeCompare(b.name, 'de'));
+      // Sortierung: Uhrzeit -> Schicht -> Ort -> Nachname
+      rows.sort((a, b) =>
+        a.start - b.start ||
+        a.shift.localeCompare(b.shift, 'de') ||
+        a.loc.localeCompare(b.loc, 'de') ||
+        (!a.name - !b.name) ||
+        getLastNameSortKey(a.name).localeCompare(getLastNameSortKey(b.name), 'de')
+      );
       const cells = (list, tag) => list.map((c) => `<${tag}>${escapeHtml(c)}</${tag}>`).join('');
-      return `<table class="g-roster"><thead><tr>${cells(['Name', 'Schicht', 'Ort', 'Zeit', 'Status'], 'th')}</tr></thead>
-        <tbody>${rows.map((r) => `<tr>${cells([r.name || '—', r.shift, r.loc, r.time, r.status], 'td')}</tr>`).join('')}</tbody></table>`;
+      return `<table class="g-roster"><thead><tr>${cells(['Zeit', 'Schicht', 'Ort', 'Name', 'Status'], 'th')}</tr></thead>
+        <tbody>${rows.map((r) => `<tr>${cells([r.time, r.shift, r.loc, r.name || '—', r.status], 'td')}</tr>`).join('')}</tbody></table>`;
     }
 
     function renderGantt() {
@@ -3093,12 +3160,16 @@
                   }));
                 const evDonationTypes = (store.donationTypes || [])
                   .filter((dt) => dt.event_id === ev.id)
-                  .map((dt) => ({
-                    id: dt.id,
-                    name: dt.name,
-                    needed_count: Number(dt.needed_count) || 1,
-                    assigned_count: (store.donations || []).filter((d) => d.donation_type_id === dt.id).length
-                  }));
+                  .map((dt) => {
+                    const dtDonations = (store.donations || []).filter((d) => d.donation_type_id === dt.id);
+                    return {
+                      id: dt.id,
+                      name: dt.name,
+                      needed_count: Number(dt.needed_count) || 1,
+                      assigned_count: dtDonations.length,
+                      variants: dtDonations.map((d) => d.variant).filter(Boolean)
+                    };
+                  });
                 payload = { ok: true, event: ev, shifts: evShifts, donation_types: evDonationTypes };
               }
             } else if (state.supabase) {
@@ -3124,27 +3195,41 @@
             const openShifts = shifts.filter((s) => (Number(s.assigned_count) || 0) < (Number(s.needed_helpers) || 1));
 
             const donationTypes = payload.donation_types || [];
-            const openDonationTypes = donationTypes.filter((dt) => (Number(dt.assigned_count) || 0) < (Number(dt.needed_count) || 1));
 
-            if (openShifts.length === 0 && openDonationTypes.length === 0) {
-              listEl.innerHTML = `<div class="text-sm font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl p-4">Alle Schichten und Essensspenden sind aktuell voll besetzt – vielen Dank für eure Unterstützung!</div>`;
+            if (openShifts.length === 0 && donationTypes.length === 0) {
+              listEl.innerHTML = `<div class="text-sm font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl p-4">Alle Schichten sind aktuell voll besetzt – vielen Dank für eure Unterstützung!</div>`;
               return;
             }
 
             let html = '';
-            openDonationTypes.forEach((dt) => {
+            donationTypes.forEach((dt) => {
               const needed = Number(dt.needed_count) || 1;
               const assigned = Number(dt.assigned_count) || 0;
               const free = Math.max(0, needed - assigned);
+              const isFull = free === 0;
+              const variants = Array.isArray(dt.variants) ? dt.variants.filter(Boolean) : [];
+              const variantsHtml = variants.length > 0
+                ? `<div class="w-full pt-2 mt-1 border-t ${isFull ? 'border-emerald-200/70' : 'border-amber-200/70'} text-xs ${isFull ? 'text-emerald-900' : 'text-amber-900'}">
+                     <span class="font-semibold">Bereits eingetragen:</span> ${variants.map(escapeHtml).join(', ')}
+                   </div>`
+                : '';
               html += `
-                <div class="border border-amber-200 rounded-2xl p-3.5 sm:p-4 bg-amber-50 flex flex-wrap items-center justify-between gap-3">
+                <div class="border ${isFull ? 'border-emerald-200 bg-emerald-50' : 'border-amber-200 bg-amber-50'} rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-2">
                   <div class="min-w-0">
-                    <div class="font-semibold text-sm text-amber-900">Essensspende: ${escapeHtml(dt.name)}</div>
-                    <div class="text-xs text-amber-800 mt-0.5">${free} von ${needed} noch offen</div>
+                    <div class="font-semibold text-sm ${isFull ? 'text-emerald-900' : 'text-amber-900'}">Essensspende: ${escapeHtml(dt.name)}</div>
+                    <div class="text-xs ${isFull ? 'text-emerald-800' : 'text-amber-800'} mt-0.5">${isFull ? `Vollständig (${assigned}/${needed})` : `${free} von ${needed} noch offen`}</div>
                   </div>
-                  <button type="button" data-open-donation-type="${escapeHtml(dt.id)}" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white transition cursor-pointer">Spende eintragen</button>
+                  ${isFull
+                    ? `<span class="text-xs font-semibold px-2.5 py-1 rounded-full border status-full-confirmed">Voll</span>`
+                    : `<button type="button" data-open-donation-type="${escapeHtml(dt.id)}" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white transition cursor-pointer">Spende eintragen</button>`
+                  }
+                  ${variantsHtml}
                 </div>`;
             });
+
+            if (openShifts.length === 0 && donationTypes.length > 0) {
+              html += `<div class="text-sm font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl p-4">Alle Schichten sind aktuell voll besetzt – vielen Dank für eure Unterstützung!</div>`;
+            }
 
             html += openShifts.map((s) => {
               const needed = Number(s.needed_helpers) || 1;
@@ -3172,7 +3257,7 @@
 
             listEl.querySelectorAll('[data-open-donation-type]').forEach((btn) => {
               btn.addEventListener('click', () => {
-                activeDonationType = openDonationTypes.find((x) => x.id === btn.dataset.openDonationType);
+                activeDonationType = donationTypes.find((x) => x.id === btn.dataset.openDonationType);
                 if (!activeDonationType) return;
                 const free = Math.max(0, (Number(activeDonationType.needed_count) || 1) - (Number(activeDonationType.assigned_count) || 0));
                 donationInfoEl.innerHTML = `<strong>${escapeHtml(activeDonationType.name)}</strong> für „${escapeHtml(payload.event.title)}“<br />${free} von ${activeDonationType.needed_count} noch offen`;
@@ -3520,9 +3605,9 @@
       $('flyout-export-json')?.addEventListener('click', () => { closeFlyout(); exportDataToJSON(); });
       $('flyout-logout')?.addEventListener('click', () => $('btn-logout')?.click());
 
-      $('btn-print-shifts')?.addEventListener('click', () => {
-        setActiveTab('events');
-        printSection('print-shifts');
+      $('btn-print-donations')?.addEventListener('click', () => {
+        closeFlyout();
+        printDonations();
       });
       $('btn-print-gantt')?.addEventListener('click', () => {
         setActiveTab('gantt');
