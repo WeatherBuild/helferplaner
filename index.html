@@ -370,7 +370,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2">
             <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 truncate">Vereins-Helferplaner</h1>
-            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200 tabular-nums">v261231.02</span>
+            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200 tabular-nums">v270101.01</span>
           </div>
           <p class="text-xs text-slate-500 hidden sm:block">Planer-Workspace · Schichten, Zeit-Diagramm &amp; .ics-Export</p>
         </div>
@@ -637,6 +637,16 @@
             </div>
             <div class="hidden sm:flex w-10 h-10 rounded-xl bg-white/60 dark:bg-black/20 items-center justify-center flex-none">
               <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+            </div>
+          </div>
+
+          <div id="stat-donations-card" class="hidden rounded-2xl border p-2.5 sm:p-5 flex items-center justify-between gap-1 status-full-unconfirmed shadow-sm">
+            <div class="min-w-0">
+              <p class="text-[10px] sm:text-xs font-bold uppercase tracking-wider opacity-80 truncate">Essenspenden offen</p>
+              <p id="stat-donations-val" class="text-lg sm:text-3xl font-extrabold mt-0.5 sm:mt-1">0/0</p>
+            </div>
+            <div class="hidden sm:flex w-10 h-10 rounded-xl bg-white/60 dark:bg-black/20 items-center justify-center flex-none">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v6"/><path d="M11 3v6"/><path d="M7 6h4"/><path d="M9 9v12"/><path d="M17 3v18"/><path d="M17 3c3 3 3 7 0 9"/></svg>
             </div>
           </div>
         </div>
@@ -2195,6 +2205,31 @@
       if ($('stat-confirmed-val')) $('stat-confirmed-val').textContent = `${totalConfirmed}/${totalNeeded}`;
       if ($('stat-unconfirmed-val')) $('stat-unconfirmed-val').textContent = `${totalUnconfirmed}/${totalNeeded}`;
       if ($('stat-free-val')) $('stat-free-val').textContent = `${totalFree}/${totalNeeded}`;
+
+      const evDonationTypes = state.donationTypes.filter((dt) => dt.event_id === ev.id);
+      let totalDonationNeeded = 0;
+      let totalDonationAssigned = 0;
+      evDonationTypes.forEach((dt) => {
+        totalDonationNeeded += Number(dt.needed_count) || 1;
+        totalDonationAssigned += state.donations.filter((d) => d.donation_type_id === dt.id).length;
+      });
+      const totalDonationOpen = Math.max(0, totalDonationNeeded - totalDonationAssigned);
+      const donationsCard = $('stat-donations-card');
+      const donationsStatsBar = $('event-stats-bar');
+      if (evDonationTypes.length > 0 && donationsCard) {
+        donationsCard.classList.remove('hidden');
+        donationsCard.classList.toggle('status-full-confirmed', totalDonationOpen === 0);
+        donationsCard.classList.toggle('status-full-unconfirmed', totalDonationOpen > 0);
+        if ($('stat-donations-val')) $('stat-donations-val').textContent = `${totalDonationOpen}/${totalDonationNeeded}`;
+        donationsStatsBar?.classList.remove('grid-cols-3');
+        donationsStatsBar?.classList.add('grid-cols-4');
+        if (donationsStatsBar) donationsStatsBar.style.gridTemplateColumns = 'repeat(4, minmax(0, 1fr))';
+      } else if (donationsCard) {
+        donationsCard.classList.add('hidden');
+        donationsStatsBar?.classList.remove('grid-cols-4');
+        donationsStatsBar?.classList.add('grid-cols-3');
+        if (donationsStatsBar) donationsStatsBar.style.gridTemplateColumns = '';
+      }
 
       // Mehrere Essensspenden-Arten rendern (inkl. direkter Zuweisung durch den Planer)
       const donContainer = $('event-donations-container');
