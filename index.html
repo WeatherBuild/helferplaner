@@ -370,7 +370,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2">
             <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 truncate">Vereins-Helferplaner</h1>
-            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200 tabular-nums">v270101.01</span>
+            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200 tabular-nums">v270201.01</span>
           </div>
           <p class="text-xs text-slate-500 hidden sm:block">Planer-Workspace · Schichten, Zeit-Diagramm &amp; .ics-Export</p>
         </div>
@@ -702,6 +702,10 @@
               </div>
             </div>
             <ul id="events-list" class="space-y-2"></ul>
+          </section>
+          <section id="past-events-section" class="hidden bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
+            <h2 class="text-sm sm:text-base font-bold text-slate-900">Vergangene Veranstaltungen</h2>
+            <ul id="past-events-list" class="space-y-2"></ul>
           </section>
         </div>
 
@@ -1349,6 +1353,11 @@
       return d.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' });
     }
 
+    function getTodayDateString() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    }
+
     function formatTimeDE(isoStr) {
       const d = new Date(isoStr);
       if (isNaN(d.getTime())) return '';
@@ -1627,7 +1636,9 @@
         state.selectedEventId = null;
       }
       if (!state.selectedEventId && state.events.length > 0) {
-        state.selectedEventId = state.events[0].id;
+        const sortedEvents = [...state.events].sort((a, b) => a.event_date.localeCompare(b.event_date));
+        const nextEvent = sortedEvents.find((ev) => ev.event_date >= getTodayDateString());
+        state.selectedEventId = (nextEvent || sortedEvents[sortedEvents.length - 1]).id;
       }
 
       renderTemplateSelects();
@@ -1664,12 +1675,24 @@
 
     function renderEventsList() {
       const ul = $('events-list');
-      if (!ul) return;
+      const pastUl = $('past-events-list');
+      const pastSection = $('past-events-section');
+      if (!ul || !pastUl || !pastSection) return;
       if (state.events.length === 0) {
         ul.innerHTML = `<li class="text-sm text-slate-500 py-2">Noch keine Veranstaltungen angelegt.</li>`;
+        pastUl.innerHTML = '';
+        pastSection.classList.add('hidden');
         return;
       }
-      ul.innerHTML = state.events.map((ev) => {
+
+      const today = getTodayDateString();
+      const upcomingEvents = state.events
+        .filter((ev) => ev.event_date >= today)
+        .sort((a, b) => a.event_date.localeCompare(b.event_date));
+      const pastEvents = state.events
+        .filter((ev) => ev.event_date < today)
+        .sort((a, b) => b.event_date.localeCompare(a.event_date));
+      const renderItems = (events) => events.map((ev) => {
         const active = ev.id === state.selectedEventId;
         const shCount = state.shifts.filter((s) => s.event_id === ev.id).length;
         return `
@@ -1681,7 +1704,13 @@
           </li>`;
       }).join('');
 
-      ul.querySelectorAll('[data-select-event]').forEach((btn) => {
+      ul.innerHTML = upcomingEvents.length > 0
+        ? renderItems(upcomingEvents)
+        : `<li class="text-sm text-slate-500 py-2">Keine kommenden Veranstaltungen.</li>`;
+      pastUl.innerHTML = renderItems(pastEvents);
+      pastSection.classList.toggle('hidden', pastEvents.length === 0);
+
+      [ul, pastUl].forEach((list) => list.querySelectorAll('[data-select-event]').forEach((btn) => {
         btn.addEventListener('click', () => {
           state.selectedEventId = btn.dataset.selectEvent;
           renderEventsList();
@@ -1690,7 +1719,7 @@
             $('event-detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
           }
         });
-      });
+      }));
     }
 
     function renderHelpersList() {
